@@ -1,5 +1,34 @@
 # UPKK V1 → V2 — Native eDaftar: Milestone & Laporan Ujian Google
 
+## 1 Disember 2026 — Native eBayar LIVE Production Milestone
+
+**LIVE activation, submission, approval and receipt generation: PASS for observed transactions. NO CHANGE REQUIRED.** Checkpoint ini mengatasi status belum disahkan pada 26 November bagi skop yang telah dibuktikan. Native V28 ialah baseline production terakhir yang disahkan melalui Project History / Manage deployments pada 26 November.
+
+| Checkpoint | Keputusan | Bukti operasi |
+| --- | --- | --- |
+| Pengaktifan kad Disember | **OWNER-VERIFIED LIVE** | Screenshot Parent pada 1 Disember menunjukkan kad aktif, semakan PIN, amaun RM50 dan borang pembayaran. Tiada pengaktifan manual atau deployment tambahan dilaporkan. |
+| Kadar yuran bulanan | **LIVE VERIFIED** bagi rekod yang diperiksa | Amaun RM50 dipaparkan dan direkodkan dalam transaksi sebenar; batas Task 03B tentang kadar operasi diselesaikan bagi rekod ini. |
+| Penghantaran bukti dan rekod lejar | **LIVE VERIFIED** | Dua transaksi pertama direkodkan pada 04:46:07 dan 07:35:58 MYT, masing-masing RM50, dengan pautan bukti. Screenshot Admin menunjukkan kedua-dua transaksi menunggu pengesahan. Kandungan slip tidak diperiksa dalam audit baca sahaja ini. |
+| Kelulusan Admin dan nombor resit | **LIVE VERIFIED** | Kedua-dua transaksi menjadi SELESAI, jumlah RM100, dengan nombor resit unik dan medan pelulus/tarikh kelulusan diisi. |
+| PDF dan e-mel AutoCrat | **LIVE VERIFIED (LOG · MANUAL RUN)** | Kolum Z–AC mengandungi ID dokumen, URL, pautan dan status PDF created / Emails Sent bagi kedua-dua transaksi. Log menunjukkan Manually run. Penerimaan inbox Parent dan kandungan PDF tidak disahkan secara bebas. |
+| Automasi time trigger | **CONFIGURED · AUTOMATIC DELIVERY NOT VERIFIED** | Job bulanan mempunyai tetapan time trigger aktif, frekuensi 1 dan catatan timestamp. Dua resit pertama dijana secara manual menurut log. Jangan tambah trigger, run semula atau hantar resit pendua untuk tujuan pengesahan. |
+
+**Snapshot operasi susulan (1 Disember, MYT):** 3 transaksi Disember dihantar, jumlah RM150; 2 SELESAI (RM100) dan 1 PENDING (RM50), dengan pautan bukti. Ini bacaan sejarah, bukan kaunter semasa. Pantau transaksi berikutnya melalui penggunaan sebenar sahaja.
+
+### Audit struktur NATIVE_EBAYAR (P–AC) — READ-ONLY
+
+- A–O menyimpan transaksi, nombor resit dan kelulusan. P (`REJECT_REASON`) diperlukan apabila bayaran ditolak; kosong bagi transaksi yang diluluskan ialah keadaan biasa.
+- Q–U (`MERGED_PDF_URL`, `RECEIPT_STATE`, `RECEIPT_UPDATED_AT`, `RECEIPT_NOTE`, `RECEIPT_ATTEMPT`) ialah medan resit Native. Kosong bagi rekod yang diperiksa. Dependency penuh terhadap snapshot GAS belum disahkan semula.
+- V–Y ialah medan output AutoCrat QA terdahulu; job tersebut tidak tersenarai dalam konfigurasi AutoCrat semasa dan medan kosong bagi transaksi production yang diperiksa.
+- Z–AC ialah empat medan output job production `UPKK SL Native eBayar`: ID, URL, pautan (formula) dan log status merge. Job dipadankan kepada tab NATIVE_EBAYAR, PDF/e-mel aktif, syarat APPROVED_BY tidak kosong, time trigger TRUE dan form trigger FALSE.
+- **NO CHANGE REQUIRED:** jangan delete, hide, alih atau isi manual P–Y, atau ubah Z–AC. Kekalkan struktur sehingga dependency lengkap diketahui. Tiada spreadsheet, job, trigger atau kod diubah untuk audit ini.
+
+### Status susulan dan arahan owner
+
+- Task 03/03B: pengaktifan, kadar RM50, bukti, kelulusan dan output resit disahkan untuk transaksi sebenar yang diperiksa; penghantaran automatik melalui time trigger dan penerimaan inbox kekal **NOT VERIFIED / MONITOR ONLY**.
+- SEC26 dan Parent Google Sign-In: perbincangan reka bentuk dalam Chat (Task 04A–08) sahaja; satu portal, pilihan Google tambahan, padanan rekod penjaga di backend, pengesahan pemilikan, akses tunggakan/resit Legacy 2026 kekal, PIN Native eBayar kekal. Task 08A (existing code reuse inspection) belum dilaksanakan; pelaksanaan dan release kekal HOLD sehingga OWNER GO berasingan. Tiada perincian kerentanan atau data penjaga diterbitkan.
+- **STRICT PRODUCTION STABILITY LOCK · NO QA · NO DUMMY TRANSACTIONS.** Kekalkan Parent/Admin, data, AutoCrat, Telegram dan mekanisme pembayaran sedia ada. Tiada perubahan fungsi atau deployment GAS diperlukan daripada milestone ini.
+
 ## 26 November 2026 — Production Stability Lock
 
 Checkpoint penyelenggaraan production (MYT). Keputusan di bawah mengatasi TODO terdahulu bagi skop yang sama. Rekod 25 November dan sebelumnya dikekalkan sebagai sejarah.
