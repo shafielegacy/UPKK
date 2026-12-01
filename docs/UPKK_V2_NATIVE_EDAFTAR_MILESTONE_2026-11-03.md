@@ -1,5 +1,45 @@
 # UPKK V1 → V2 — Native eDaftar: Milestone & Laporan Ujian Google
 
+## 1 Disember 2026 — December eBayar Automation & First-Month Credit Milestone
+
+**PRODUCTION MILESTONE ACHIEVED — LIVE VERIFIED for observed transactions and both December registration display scenarios.** Checkpoint petang ini mengatasi status automasi belum disahkan dalam checkpoint pagi 1 Disember. Kelas dijadualkan bermula 4 Disember 2026. Tiada perubahan fungsi diperlukan untuk milestone ini.
+
+### Native eBayar — snapshot LIVE 17:42 MYT
+
+| Semakan | Keputusan |
+| --- | --- |
+| Transaksi Disember | 5 transaksi sebenar, kesemuanya SELESAI; jumlah disahkan RM250, PENDING 0. |
+| Nombor resit | 5 nombor unik, urutan 0001–0005; medan kelulusan tersedia. |
+| AutoCrat production | 5/5 mempunyai pautan output; kolum AC melaporkan PDF created dan Emails Sent. |
+| Manual run | 2 resit pertama. |
+| Time trigger | 3 resit berikutnya mempunyai log Run via time trigger. **LIVE VERIFIED (AUTOCRAT LOG).** |
+
+Bacaan lejar `NATIVE_EBAYAR` A–AC mengesahkan penjanaan PDF dan penghantaran e-mel melalui time trigger bagi transaksi 3–5. Task 03/03B kini **LIVE PASS** bagi aliran operasi diperhatikan, termasuk automasi job production. Tiada trigger tambahan, perubahan konfigurasi atau transaksi dummy diperlukan. Kandungan PDF, penerimaan e-mel dalam inbox Parent, exactly-once delivery menyeluruh dan transaksi masa hadapan tidak disahkan secara bebas. Angka di atas ialah snapshot sejarah, bukan jumlah semasa.
+
+### Pendaftaran Disember — dua senario Parent LIVE
+
+Semakan `NATIVE_EDAFTAR_2027` pada 1 Disember mendapati enam permohonan bertarikh 01/12/2026 (baris 64–69): empat FULL RM100 diluluskan, satu REGISTRATION_ONLY RM50 diluluskan, satu FULL masih PENDING. Semua mempunyai first_month_key 2026-12. RM100 yang diluluskan dipecahkan kepada registration_paid RM50 dan first_month_paid RM50; pendaftaran sahaja kepada RM50 dan RM0.
+
+| Perkara | FULL RM100 diluluskan | REGISTRATION_ONLY RM50 diluluskan |
+| --- | --- | --- |
+| Yuran pendaftaran | RM50 diterima | RM50 diterima |
+| Yuran bulan pertama | RM50 | RM0 |
+| Disember 2026 | SELESAI; baki RM0 | BELUM BAYAR; baki RM50 |
+| Permulaan Sesi | Satu kad Disember, tarikh daftar 01/12/2026 | Satu kad Disember, tarikh daftar 01/12/2026 |
+| Butang Semak / bayar yuran | Tidak dipaparkan | Dipaparkan |
+| Nombor resit pendaftaran | Dipaparkan | Dipaparkan |
+| Kad Januari–Jun 2027 yang kelihatan dalam screenshot | BELUM TERSEDIA | BELUM TERSEDIA |
+
+**DUAL SCENARIO PASS — OWNER SCREENSHOTS LIVE.** Kedua-dua screenshot Parent sepadan dengan pecahan bayaran lejar dan logik eventCard/render2027/canOfferMonthly dalam `parent-existing-2027.js`. Kad Disember tidak menawarkan caj semula kepada Parent yang telah menerima kredit penuh. Bagi daftar sahaja, butang bayaran tersedia. Ini bukti paparan dua akaun sebenar, bukan ujian klik/submit pendua, keseluruhan kombinasi Parent atau keseluruhan grid 2027. Tarikh mula kelas tidak memerlukan caj tambahan. Identiti murid/penjaga, screenshot dan pautan bukti/resit peribadi tidak dimasukkan dalam repo.
+
+### Status susulan
+
+- Native eBayar automatic delivery: **LIVE VERIFIED (LOG)**; AutoCrat Fast Delivery kekal HOLD. Tiada run manual tambahan untuk tujuan ujian.
+- December Registration & First Month Credit: **DUAL SCENARIO LIVE PASS · NO CHANGE REQUIRED**.
+- Admin Session & Smart Refresh hotfix `2.0-RC3-AdminSessionRefresh1`: commit `9ad6a4e`, [Pages workflow](https://github.com/shafielegacy/UPKK/actions/runs/46568177171) completed success; penerimaan fungsi hotfix pada browser LIVE masih **PENDING**.
+- Task 01 PASS WITH LIMITATIONS; Task 02 EXPECTED BEHAVIOUR; audit P–Y NO CHANGE REQUIRED. Parent Google Sign-In implementation, Task 08A dan SEC26 kekal mengikut backlog; dependency Q–Y dan Native V1–V4 belum disahkan penuh.
+- **STRICT PRODUCTION STABILITY LOCK · NO QA · NO DUMMY.** Dokumentasi sahaja; kod, GAS, lejar, AutoCrat, Telegram, trigger, polisi yuran dan UI/UX sedia ada tidak diubah.
+
 ## 1 Disember 2026 — Admin Session & Smart Refresh Reliability Hotfix
 
 **OWNER GO — frontend-only hotfix. LIVE acceptance pending.** Owner observed one PENDING RM50 payment in the lejar but the Admin screen showed 0, "Sesi Admin tamat. Log masuk semula." and a misleading disabled-backend message. After refresh, clearing cookies and signing in again, the payment appeared. Source inspection confirms the old frontend conflated every unsuccessful adminList response with disabled eBayar and did not fetch on opening Senarai Bayaran. The session-expiry response is the strongest evidence; clearing cookies is not established as necessary.
