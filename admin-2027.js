@@ -11,7 +11,7 @@
  const googleRequestKey='upkk:admin:google:v23';
  let ticket='',token='',email='',busy=false,items=[],filter='ALL',query='';
  let monthlyEntries=[],monthlyReady=false,legacyLoaded=false,legacyData=null,activeYear='2026',activeMenu='dashboard';
- let adminPanes=null, dashboardRequest=null;
+ let adminPanes=null, dashboardRequest=null, monthlyRequest=null, monthlyDecision=null;
  const dashboardMenus=['dashboard','status','kutipan'];
  let googlePending=null,googleAttempt=null,preparingGoogle=false;
  const $=id=>document.getElementById(id);
@@ -49,9 +49,10 @@
    if(which==='parent'){
      googlePending=null;
      ticket='';token='';email='';items=[];legacyData=null;legacyLoaded=false;
-     monthlyReady=false;monthlyEntries=[];activeYear='2026';activeMenu='dashboard';
+     monthlyReady=false;monthlyEntries=[];monthlyRequest=null;monthlyDecision=null;activeYear='2026';activeMenu='dashboard';
+     renderMonthlyPayments();monthlyMessage('');updateMonthlyControls();
      dashboardRequest=null;
-     for(const view of dashboardMounts2027())view.replaceChildren();
+     for(const view of dashboardMounts2027()){view.replaceChildren();view.removeAttribute('aria-busy');}
      $('native-admin-otp-code').value='';
      const adminPage=$('page-admin');
      if(adminPage)adminPage.classList.remove('native-otp-premium');
@@ -173,6 +174,7 @@
      renderChart(legacyData.perBulan||[],legacyData.currentMonthNum);
    }
    if(activeYear==='2027'&&dashboardMenus.includes(activeMenu))void refreshDashboard2027();
+   if(activeYear==='2027'&&activeMenu==='bayaran')void refreshMonthly();
    if(typeof window.switchAdminTab==='function')window.switchAdminTab('dashboard');
  }
 
@@ -188,7 +190,7 @@
    }
    if(typeof window.showPage==='function')window.showPage('page-admin');
    selectMenu(activeMenu);
-   if(activeYear==='2027')refresh();
+   if(activeYear==='2027')refresh(activeMenu==='bayaran');
    else if(legacyLoaded&&legacyData)renderLegacy2026(legacyData);
    else loadLegacy2026();
  }
@@ -216,6 +218,7 @@
    const t=token;status('Memuatkan dashboard pentadbir...');
    const response=await rpc('getAdminLegacy2026ReadOnly',[t]);
    if(!token||token!==t)return;
+   if(handleExpiredAdmin(response,t))return;
    legacyLoaded=!!response.success;
    if(!response.success){showSession('2027');status('Data 2026 belum tersedia; memaparkan sesi 2027. '+String(response.message||''));return;}
    legacyData=response;showSession('2026');
@@ -275,6 +278,30 @@
    });
  }
 
+ // Only the explicit server session-expiry response authorises local session reset.
+ function handleExpiredAdmin(response,session){
+   if(!session||token!==session||response?.success!==false)return false;
+   const message=String(response.message||'').trim();
+   if(!/^sesi admin tamat(?:[.!]\s*(?:sila\s+)?log masuk semula[.!]?)?$/i.test(message))return false;
+   const notice='SESI ANDA TELAH TAMAT. Demi keselamatan akaun, sila log masuk semula untuk meneruskan urusan pentadbiran UPKK Syafie Legacy.';
+   try{sessionStorage.removeItem(googleRequestKey);}catch(_){}
+   setBusy(false);
+   switchView('parent');
+   $('native-admin-list')?.replaceChildren();
+   $('native-admin-results').textContent='';
+   $('upkk-admin-2026-rekod')?.replaceChildren();
+   if(typeof window.doLogout==='function')window.doLogout();
+   else if(typeof window.showPage==='function')window.showPage('page-login');
+   switchView('otp');
+   status(notice);
+   window.alert(notice);
+   return true;
+ }
+ function monthlyMessage(message){const n=$('native-admin-monthly-message');if(n)n.textContent=message||'';}
+ function updateMonthlyControls(){
+   const button=$('native-admin-monthly-refresh');
+   if(button)button.disabled=!!(monthlyRequest||monthlyDecision);
+ }
  // Existing OTP token is reused for monthly eBayar; no second Admin session.
  async function monthlyRpc(fn,args){
    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
@@ -293,7 +320,7 @@
    if(!holder)return;
    holder.replaceChildren();
    if(!monthlyReady){
-     holder.append(el('p','Bayaran bulanan belum diaktifkan di backend. Pendaftaran tetap berfungsi seperti biasa.'));
+     $('native-admin-monthly-count').textContent='—';
      return;
    }
    const outstanding=monthlyEntries.filter(x=>String(x.status||'').toUpperCase()==='PENDING');
@@ -320,29 +347,52 @@
    });
  }
  async function refreshMonthly(){
-   if(!token)return;
-   const r=await monthlyRpc('adminList',[token]);
-   monthlyReady=!!r.success;
-   monthlyEntries=r.success&&Array.isArray(r.entries)?r.entries:[];
-   renderMonthlyPayments();
-   const node=$('native-admin-monthly-message');
-   if(node)node.textContent=monthlyReady?'Senarai bayaran bulanan dikemas kini.':(r.message||'Native eBayar belum tersedia.');
+   if(!token||monthlyDecision||monthlyRequest)return;
+   const session=token,request={};
+   monthlyRequest=request;
+   monthlyReady=false;monthlyEntries=[];
+   renderMonthlyPayments();updateMonthlyControls();
+   monthlyMessage('Memuatkan senarai bayaran bulanan...');
+   try{
+     const r=await monthlyRpc('adminList',[session]);
+     if(token!==session||monthlyRequest!==request)return;
+     if(handleExpiredAdmin(r,session))return;
+     monthlyReady=r?.success===true&&Array.isArray(r.entries);
+     monthlyEntries=monthlyReady?r.entries:[];
+     renderMonthlyPayments();
+     monthlyMessage(monthlyReady?'Senarai bayaran bulanan dikemas kini.':
+       (r?.success===true?'Respons senarai bayaran bulanan tidak lengkap. Cuba muat semula.':
+        (r?.message||'Senarai bayaran bulanan tidak dapat dimuatkan. Cuba muat semula.')));
+   }finally{
+     if(monthlyRequest===request){monthlyRequest=null;updateMonthlyControls();}
+   }
  }
  async function decideMonthly(item,decision){
-   if(busy||!token||!monthlyReady)return;
+   if(busy||!token||!monthlyReady||monthlyRequest||monthlyDecision||!monthlyEntries.includes(item))return;
    const id=String(item.requestId||'').trim();
-   if(!/^[0-9a-f-]{36}$/i.test(id)){status('ID transaksi bulanan tidak sah.');return;}
+   if(!/^[0-9a-f-]{36}$/i.test(id)){monthlyMessage('ID transaksi bulanan tidak sah.');return;}
    const amount=Number(item.amount);
-   if(decision==='APPROVE'&&(!Number.isFinite(amount)||amount<=0)){status('Amaun tidak sah.');return;}
+   if(decision==='APPROVE'&&(!Number.isFinite(amount)||amount<=0)){monthlyMessage('Amaun tidak sah.');return;}
    const reason=decision==='REJECT'?window.prompt('Sebab penolakan (5–250 aksara):',''):'';
    if(decision==='REJECT'&&(!reason||reason.trim().length<5||reason.trim().length>250))return;
    const phrase=decision==='APPROVE'?'Luluskan bayaran RM'+amount.toFixed(2):'Tolak bukti bayaran';
    if(!window.confirm(phrase+' bagi '+String(item.childName||'Murid')+' ('+item.month+' '+item.year+')?'))return;
-   setBusy(true);status('Menyimpan keputusan bayaran bulanan...');
-   const result=await monthlyRpc('adminDecide',[token,id,decision,decision==='APPROVE'?amount:0,reason]);
-   setBusy(false);
-   status(result.message||(result.success?'Keputusan bayaran bulanan direkodkan.':'Keputusan belum berjaya.'));
-   if(result.success)await refreshMonthly();
+   const session=token,request={};
+   monthlyDecision=request;
+   monthlyReady=false;monthlyEntries=[];
+   renderMonthlyPayments();updateMonthlyControls();
+   setBusy(true);monthlyMessage('Menyimpan keputusan bayaran bulanan...');
+   let result;
+   try{
+     result=await monthlyRpc('adminDecide',[session,id,decision,decision==='APPROVE'?amount:0,reason]);
+     if(token!==session||monthlyDecision!==request)return;
+     if(handleExpiredAdmin(result,session))return;
+     monthlyMessage(result?.success?'Keputusan bayaran bulanan direkodkan.':
+       ((result?.message||'Keputusan belum dapat disahkan.')+' Muat semula senarai sebelum membuat keputusan lagi.'));
+   }finally{
+     if(monthlyDecision===request){monthlyDecision=null;setBusy(false);updateMonthlyControls();}
+   }
+   if(token===session&&result?.success===true)await refreshMonthly();
  }
 
  const dashboardCurrency=new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR'});
@@ -460,6 +510,7 @@
    try{
      const response=await rpc('getAdminV2Dashboard2027',[session]);
      if(token!==session||dashboardRequest!==request)return;
+     if(handleExpiredAdmin(response,session))return;
      if(!response?.success||!response.data)throw new Error('Ringkasan tidak tersedia');
      renderDashboard2027(response.data);
    }catch(_){
@@ -502,13 +553,16 @@
    container.append(monthly);
 
  }
- async function refresh(){
-   if(busy||!token)return;setBusy(true);status('Memuatkan permohonan...');
+ async function refresh(skipMonthly=false){
+   if(busy||!token)return;const session=token;setBusy(true);status('Memuatkan permohonan...');
    void refreshDashboard2027();
-   const r=await rpc('listAdminV2',[token]);setBusy(false);
+   const r=await rpc('listAdminV2',[session]);
+   if(token!==session)return;
+   setBusy(false);
+   if(handleExpiredAdmin(r,session))return;
    if(!r.success){status(r.message||'Gagal memuatkan data.');return;}
    items=Array.isArray(r.items)?r.items:[];fillList();status('Senarai Native 2027 dikemas kini.');
-   await refreshMonthly();
+   if(skipMonthly!==true)await refreshMonthly();
  }
  async function decide(item,decision){
    if(busy||!token)return;
@@ -517,9 +571,11 @@
    const reason=decision==='REJECT'?window.prompt('Masukkan sebab penolakan (5–250 aksara):',''):'';
    if(decision==='REJECT'&&(!reason||reason.trim().length<5))return;
    if(!window.confirm(decision==='APPROVE'?'Sahkan bukti bayaran RM'+amount+' bagi murid '+(item.murid||'')+'?':'Tolak permohonan murid '+(item.murid||'')+'?'))return;
-   setBusy(true);status('Menyimpan keputusan...');
-   const r=await rpc('decideAdminV2Application',[token,item.applicationId,decision,amount,reason,item.version]);
-   setBusy(false);status(r.message||'Keputusan belum disahkan.');if(r.success)refresh();
+   const session=token;setBusy(true);status('Menyimpan keputusan...');
+   const r=await rpc('decideAdminV2Application',[session,item.applicationId,decision,amount,reason,item.version]);
+   if(token!==session)return;
+   setBusy(false);if(handleExpiredAdmin(r,session))return;
+   status(r.message||'Keputusan belum disahkan.');if(r.success)refresh();
  }
  async function enterAdminSession(result,verifiedEmail){
    if(!result||!result.success||typeof result.token!=='string'||!/^[0-9a-f-]{72}$/i.test(result.token)||!verifiedEmail){
@@ -671,9 +727,11 @@
  async function logout(){
    if(busy)return;
    if(token){
-     setBusy(true);
-     const result=await rpc('logoutAdminV2',[token]);
+     const session=token;setBusy(true);
+     const result=await rpc('logoutAdminV2',[session]);
+     if(token!==session)return;
      setBusy(false);
+     if(handleExpiredAdmin(result,session))return;
      if(!result||!result.success){
        const message='Log keluar belum dapat disahkan. Cuba lagi.';
        if(typeof window.toast==='function')window.toast(message);else window.alert(message);

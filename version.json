@@ -1,5 +1,5 @@
 {
-  "version": "2.0-RC3-GoogleButton-UI1",
-  "releasedAt": "2026-11-18",
-  "notes": "Admin Google Sign-In button with multicolour Google mark and clear label; original Google callback/auth unchanged. Parent Google login is a future proposal only."
+  "version": "2.0-RC3-AdminSessionRefresh1",
+  "releasedAt": "2026-12-01",
+  "notes": "Admin session expiry re-login, accurate payment list errors/count and refresh on menu entry; backend, payment rules and Parent unchanged."
 }

@@ -1,5 +1,14 @@
 # UPKK V1 → V2 — Native eDaftar: Milestone & Laporan Ujian Google
 
+## 1 Disember 2026 — Admin Session & Smart Refresh Reliability Hotfix
+
+**OWNER GO — frontend-only hotfix. LIVE acceptance pending.** Owner observed one PENDING RM50 payment in the lejar but the Admin screen showed 0, "Sesi Admin tamat. Log masuk semula." and a misleading disabled-backend message. After refresh, clearing cookies and signing in again, the payment appeared. Source inspection confirms the old frontend conflated every unsuccessful adminList response with disabled eBayar and did not fetch on opening Senarai Bayaran. The session-expiry response is the strongest evidence; clearing cookies is not established as necessary.
+
+- `admin-2027.js`: explicit expiry response clears local Admin state, hides old payment data and returns to existing Admin sign-in with a re-login alert. No session extension, auth bypass or automatic login. Other errors preserve backend message; 0 appears only after a successful empty list.
+- On opening Senarai Bayaran in Sesi 2027, refresh with one in-flight list request per session; stale responses ignored. Approval/rejection remains manual and existing server RPCs retained; controls unavailable while fetching/saving, no automatic write retry on failure.
+- `index.html` and `version.json`: release marker `2.0-RC3-AdminSessionRefresh1` and versioned Admin script URL for normal PWA update. No Parent code, Apps Script, ledger, AutoCrat, Telegram, service worker or quota change.
+- **NO QA / NO DUMMY.** Source-only patch; normal owner operation after Pages release is needed to confirm re-login and menu refresh. Keep the 1 December eBayar financial milestone and production stability lock in force.
+
 ## 1 Disember 2026 — Native eBayar LIVE Production Milestone
 
 **LIVE activation, submission, approval and receipt generation: PASS for observed transactions. NO CHANGE REQUIRED.** Checkpoint ini mengatasi status belum disahkan pada 26 November bagi skop yang telah dibuktikan. Native V28 ialah baseline production terakhir yang disahkan melalui Project History / Manage deployments pada 26 November.
