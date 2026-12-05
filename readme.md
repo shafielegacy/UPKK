@@ -14,6 +14,10 @@ Platform digital untuk memudahkan urusan pendaftaran murid, pembayaran yuran dan
 | eBayar | Penghantaran bukti pembayaran yuran |
 | eSemak | Semakan status pendaftaran dan pembayaran |
 
+## Kemas kini 5 Disember 2026
+
+Dashboard penjaga kini mengambil kira bayaran bulan pertama yang disahkan melalui pendaftaran penuh atau eBayar. Status **PENDING** bermaksud bukti bayaran sudah diterima dan sedang menunggu semakan pentadbir. Amaun “Dibayar” menunjukkan jumlah yang telah disahkan. Penjaga tidak perlu menghantar bayaran kali kedua semasa semakan. Selepas kelulusan eBayar, kad bulan pertama memaparkan amaun disahkan, baki dan nombor resit bulanan.
+
 ## Portal rasmi
 
 **[Buka Portal UPKK Syafie Legacy](https://shafielegacy.github.io/UPKK/)**
