@@ -368,7 +368,7 @@ function canOfferMonthly(child,key,status){
  return !!child?.applicationId && /^202(6|7)-(0[1-9]|1[0-2])$/.test(key) &&
   key>='2026-12' && key<=malaysiaMonthKey() &&
   (!child.firstMonthKey||key>=child.firstMonthKey) &&
-  !['SELESAI','PENDING','TIDAK BERKENAAN'].includes(String(status||'').toUpperCase());
+  !['SELESAI','PENDING','PERLU SEMAKAN','TIDAK BERKENAAN'].includes(String(status||'').toUpperCase());
 }
 async function nativeEbayarRpc(rpc,args){
  if(!enabled)throw new Error('Sambungan Native tidak tersedia.');
@@ -479,7 +479,12 @@ function monthLabel(key){
 }
 function paidStatus(child){
  const raw=String(child.firstMonthStatus||'').trim().toUpperCase();
- return raw==='SELESAI'?'SELESAI':raw==='BELUM BAYAR'?'BELUM BAYAR':'BELUM TERSEDIA';
+ return ['SELESAI','BELUM BAYAR','PENDING','PERLU SEMAKAN'].includes(raw)?raw:'BELUM TERSEDIA';
+}
+function firstPaidLabel(child){return child.firstMonthPaid===null?'Perlu semakan':'RM'+(Number(child.firstMonthPaid)||0).toFixed(2);}
+function appendFirstPayment(container,child){
+ if(Number.isFinite(child.firstMonthBalance))container.append(el('p','Baki yuran: RM'+child.firstMonthBalance.toFixed(2)));
+ if(child.monthlyReceipt)container.append(el('p','No. resit bulanan: '+child.monthlyReceipt));
 }
 function eventCard(key,registration,first,child,created){
  const card=el('article');card.className='native-start-card';
@@ -502,8 +507,9 @@ function eventCard(key,registration,first,child,created){
   const statusNode=el('strong','Yuran bulan pertama: '+status);
   statusNode.className=status==='SELESAI'?'native-status-ok':status==='BELUM BAYAR'?'native-status-pending':'';
   card.append(statusNode);
-  card.append(el('p','Dibayar RM'+(Number(child.firstMonthPaid)||0).toFixed(2)));
+  card.append(el('p','Dibayar: '+firstPaidLabel(child)));
  }
+ if(first)appendFirstPayment(card,child);
  if(first)offerMonthlyButton(card,child,key,paidStatus(child));
  return card;
 }
@@ -536,7 +542,7 @@ function render2027(){
  const summary=el('div');summary.className='native-payment-summary';
  const metrics=[
   ['Yuran Pendaftaran', 'RM'+(Number(child.registrationPaid)||0).toFixed(2)],
-  ['Yuran Bulan Pertama', 'RM'+(Number(child.firstMonthPaid)||0).toFixed(2)],
+  ['Yuran Bulan Pertama', firstPaidLabel(child)],
   [first?first.label:'Bulan Pertama',paidStatus(child)]
  ];
  metrics.forEach(([name,value])=>{const tile=el('div');tile.className='native-stat';tile.append(el('strong',value),el('span',name));summary.append(tile);});
@@ -568,7 +574,8 @@ function render2027(){
   const badge=el('span',status);badge.className='ybadge '+(status==='SELESAI'?'b-ok':status==='BELUM BAYAR'?'b-blm':'b-na');
   tile.append(badge);
   if(isReg)tile.append(el('small','Daftar '+created.day));
-  if(isFirst)tile.append(el('small','Yuran pertama: RM'+(Number(child.firstMonthPaid)||0).toFixed(2)+' dibayar'));
+  if(isFirst)tile.append(el('small','Yuran pertama: '+firstPaidLabel(child)));
+  if(isFirst)appendFirstPayment(tile,child);
   offerMonthlyButton(tile,child,key,status);
   grid.append(tile);
  });
