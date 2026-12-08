@@ -2761,7 +2761,7 @@
 <script src="session-routing.js"></script>
 <script>
 // ── Config ─────────────────────────────────────
-const APP_VERSION = '2.0-RC3-AdminSessionRefresh1';
+const APP_VERSION = '2.0-RC3-ParentSession1';
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwkM4yIRPDORVYM5qyDWVUuq3P37TnpjLa98KsJN-6bhn0Wp4Gr_iYgkz0YCAGCQEzajA/exec';
 
 const GF_URLS = {
@@ -3021,11 +3021,13 @@ function gasApiFetch(fn, args, timeoutMs) {
   if (fn === 'getDashboard') {
     url += '&email='        + encodeURIComponent(args[0] || '')
          + '&namaMurid='    + encodeURIComponent(args[1] || '')
-         + '&tarikhDaftar=' + encodeURIComponent(args[2] || '');
+         + '&tarikhDaftar=' + encodeURIComponent(args[2] || '')
+         + '&token='        + encodeURIComponent((S.user && S.user.token) || '');
   } else if (fn === 'submitBayaran') {
     url += '&data=' + encodeURIComponent(JSON.stringify(args[0]));
   } else if (fn === 'getResit') {
-    url += '&email=' + encodeURIComponent(args[0]) + '&bulan=' + encodeURIComponent(args[1]);
+    url += '&email=' + encodeURIComponent(args[0]) + '&bulan=' + encodeURIComponent(args[1])
+         + '&token=' + encodeURIComponent((S.user && S.user.token) || '');
   } else if (fn === 'getSenaraiByuran') {
     url += '&bulan='  + encodeURIComponent(args[0] || '')
          + '&status=' + encodeURIComponent(args[1] || '')
@@ -3149,6 +3151,14 @@ function doLogout() {
   showPage('page-login');
 }
 
+// Server menolak token Legacy: buang sesi dan minta log masuk semula.
+function handleSessionExpired() {
+  closeModal('mod-yuran');
+  closeModal('mod-resit');
+  doLogout();
+  showErr('err-login', 'Sesi telah tamat. Sila log masuk semula.');
+}
+
 function doAdminRefresh() {
   const btn = $('btn-adm-refresh');
   if (btn) btn.classList.add('loading');
@@ -3186,6 +3196,7 @@ function loadDashboard(email, namaMurid, tarikhDaftar) {
       settled = true;
       clearTimeout(dashTid);
       loading(false);
+      if (res && res.code === 'SESSION') { handleSessionExpired(); return; }
       var yuran = (res && res.success && res.statusYuran) ? res.statusYuran : {};
       var errMsg = (res && !res.success) ? (res.message || 'Gagal memuatkan data yuran.') : null;
       _showDashboard(yuran, errMsg);
@@ -3412,6 +3423,7 @@ function doGetResit() {
       btn.disabled = false;
       lbl.textContent = 'Dapatkan Resit';
       if (request !== S.dashboardRequest || S.paymentSession !== '2026') return;
+      if (res && res.code === 'SESSION') { handleSessionExpired(); return; }
       if (!res.success) { showErr('err-rs', res.message); return; }
       window.open(res.link, '_blank');
       closeModal('mod-resit');
