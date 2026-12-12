@@ -106,7 +106,9 @@ function refreshNativeEdaftarSeatsUI(force) {
     nativeEdaftarState.seatsPending=false;
     if(!r||!r.success||r.year!==year) {
       nativeEdaftarState.seatsYear=null;
-      label.textContent='Baki tempat tidak dapat disemak. Klik pilihan mod untuk cuba lagi.';
+      // Jangan kunci pilihan jika semakan baki gagal; server menyemak kuota semula semasa hantar.
+      mode.options[1].disabled=mode.options[2].disabled=false;
+      label.textContent='Baki tempat belum dapat disemak. Anda masih boleh memilih mod; kuota disahkan semasa hantar.';
       return;
     }
     [['FIZIKAL',1,40,'Fizikal'],['ONLINE',2,30,'Online']].forEach(function(entry){
