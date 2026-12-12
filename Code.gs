@@ -331,11 +331,7 @@ function doGet(e) {
   const action = e && e.parameter && e.parameter.action;
   if (action) return _handleApi(action, e.parameter);
 
-  // Biasa: serve index.html
-  return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('eSemak UPKK — SRA Paya Rumput 2026')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0');
+  return ContentService.createTextOutput('Sila guna portal rasmi: https://shafielegacy.github.io/UPKK/');
 }
 
 function doPost(e) {
@@ -349,20 +345,23 @@ function doPost(e) {
 }
 
 function _handleApi(action, params) {
+  if (['login', 'getDashboard', 'getResit'].indexOf(action) === -1) {
+    return apiOutput_({ success: false, message: 'Tindakan tidak dibenarkan.' }, params);
+  }
   try {
     let result;
     switch (action) {
       case 'login':
-        result = login(params.email, params.telefon);
+        result = loginDenganSesi_(params.email, params.telefon);
         break;
       case 'getDashboard':
-        result = getDashboard(params.email, params.namaMurid, params.tarikhDaftar);
+        result = getDashboardSesi_(params);
         break;
       case 'submitBayaran':
         result = submitBayaran(JSON.parse(params.data || '{}'));
         break;
       case 'getResit':
-        result = getResit(params.email, params.bulan);
+        result = getResitSesi_(params);
         break;
       case 'getAdminDashboard':
         result = getAdminDashboard();
@@ -404,6 +403,81 @@ function _handleApi(action, params) {
   }
 }
 
+// ─────────────────────────────────────────────
+// Sesi token penjaga + had percubaan login (CacheService)
+// ─────────────────────────────────────────────
+const SESI_TTL_SAAT      = 1800; // 30 minit, dilanjutkan bila diguna
+const LOGIN_MAKS_GAGAL   = 5;
+const LOGIN_SEKAT_SAAT   = 900;  // 15 minit
+
+function sesiTamat_() { return { success: false, code: 'SESSION' }; }
+
+function loginDenganSesi_(email, telefon) {
+  const emailNorm = String(email || '').trim().toLowerCase();
+  if (!emailNorm || !telefon) return login(email, telefon);
+
+  const cache = CacheService.getScriptCache();
+  const kunci = 'gagal_' + Utilities.base64EncodeWebSafe(
+    Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, emailNorm, Utilities.Charset.UTF_8));
+
+  // Kira percubaan SEBELUM semakan supaya permintaan serentak tidak melepasi had.
+  // Lock dikongsi dengan auto-sync, jadi tunggu sekejap sahaja.
+  const lock = LockService.getScriptLock();
+  const adaLock = lock.tryLock(3000);
+  try {
+    const bil = parseInt(cache.get(kunci) || '0', 10) || 0;
+    if (bil >= LOGIN_MAKS_GAGAL) {
+      return { success: false, code: 'LOCKED', message: 'Terlalu banyak percubaan. Sila cuba semula selepas 15 minit.' };
+    }
+    cache.put(kunci, String(bil + 1), LOGIN_SEKAT_SAAT);
+  } finally {
+    if (adaLock) lock.releaseLock();
+  }
+
+  const result = login(emailNorm, telefon);
+  if (!result || !result.success) return result;
+
+  cache.remove(kunci);
+  const token = Utilities.getUuid();
+  cache.put('sesi_' + token, JSON.stringify({ email: result.email, anak: result.anak }), SESI_TTL_SAAT);
+  result.token = token;
+  return result;
+}
+
+function bacaSesi_(token) {
+  const t = String(token || '');
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t)) return null;
+  const cache = CacheService.getScriptCache();
+  const raw = cache.get('sesi_' + t);
+  if (!raw) return null;
+  const sesi = JSON.parse(raw);
+  if (!sesi || !sesi.email || !Array.isArray(sesi.anak)) return null;
+  cache.put('sesi_' + t, raw, SESI_TTL_SAAT);
+  return sesi;
+}
+
+function getDashboardSesi_(params) {
+  const sesi = bacaSesi_(params.token);
+  if (!sesi) return sesiTamat_();
+  const nama = String(params.namaMurid || '').trim().toLowerCase();
+  const padan = sesi.anak.filter(a => String(a.namaMurid || '').trim().toLowerCase() === nama);
+  if (!padan.length) return sesiTamat_();
+  // Nama sama didaftar dua kali: param hanya memilih antara rekod server.
+  const anak = padan.find(a => a.tarikhDaftar === params.tarikhDaftar) || padan[0];
+  return getDashboard(sesi.email, anak.namaMurid, anak.tarikhDaftar);
+}
+
+function getResitSesi_(params) {
+  const sesi = bacaSesi_(params.token);
+  if (!sesi) return sesiTamat_();
+  // Pilihan: jika namaMurid dihantar, ia mesti anak dalam token.
+  if (params.namaMurid) {
+    const nama = String(params.namaMurid).trim().toLowerCase();
+    if (!sesi.anak.some(a => String(a.namaMurid || '').trim().toLowerCase() === nama)) return sesiTamat_();
+  }
+  return getResit(sesi.email, params.bulan);
+}
+
 function apiOutput_(result, params) {
   const callback = params && params.callback ? String(params.callback).trim() : '';
   if (callback && /^[A-Za-z_$][0-9A-Za-z_$]*$/.test(callback)) {
@@ -431,6 +505,9 @@ function login(email, telefon) {
     const ss          = SpreadsheetApp.openById(SPREADSHEET_ID);
     const emailNorm   = safe(email).toLowerCase();
     const inputDigits = safe(telefon).replace(/\D/g, '');
+    if (inputDigits.length !== 6) {
+      return { success: false, message: 'E-mel atau kata laluan tidak sepadan. Kata laluan ialah 6 digit terakhir no. telefon.' };
+    }
 
     // ── Langkah 1: DAFTAR UPKK — ibu bapa / penjaga ──
     try {
@@ -445,6 +522,7 @@ function login(email, telefon) {
             if (!row[colDaftar.EMAIL]) continue;
             const rowEmail    = safe(row[colDaftar.EMAIL]).toLowerCase();
             const rowTel      = safe(row[colDaftar.NO_TELEFON]).replace(/\D/g, '');
+            if (rowTel.length < 6) continue; // rekod tanpa telefon sah tidak boleh log masuk
             const rowTelLast6 = rowTel.slice(-6);
             if (rowEmail !== emailNorm || rowTelLast6 !== inputDigits) continue;
             const ts = row[colDaftar.TIMESTAMP];
@@ -470,31 +548,6 @@ function login(email, telefon) {
       }
     } catch (daftarErr) {
       console.log('[login] Error DAFTAR UPKK: ' + daftarErr.message);
-    }
-
-    // ── Langkah 2: ADMIN UPKK — exact match email + password ──
-    try {
-      const adminSheet = ss.getSheetByName(TAB_ADMIN);
-      if (adminSheet) {
-        const data = adminSheet.getDataRange().getValues();
-        for (let i = 1; i < data.length; i++) {
-          try {
-            const row = data[i];
-            if (!row[COL_ADMIN.EMAIL]) continue;
-            const rowEmail = safe(row[COL_ADMIN.EMAIL]).toLowerCase();
-            const rowPass  = safe(row[COL_ADMIN.PASSWORD]);
-            if (rowEmail !== emailNorm || rowPass !== safe(telefon)) continue;
-            return {
-              success : true,
-              role    : 'admin',
-              nama    : safe(row[COL_ADMIN.NAMA]) || 'Admin UPKK',
-              email   : safe(row[COL_ADMIN.EMAIL])
-            };
-          } catch (rowErr) { continue; }
-        }
-      }
-    } catch (adminErr) {
-      console.log('[login] Error ADMIN UPKK: ' + adminErr.message);
     }
 
     return { success: false, message: 'E-mel atau kata laluan tidak sepadan. Kata laluan ialah 6 digit terakhir no. telefon.' };
