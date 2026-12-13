@@ -543,7 +543,7 @@
    const box=el('section');box.id='native-admin-wablast';box.style.cssText='margin:24px 0;padding:18px;border:1px solid #9fd8b8;border-radius:14px;background:#f5fff9;color:#173b2e';
    const st=el('style');st.textContent='#native-admin-wablast,#native-admin-wablast p,#native-admin-wablast div,#native-admin-wablast strong{color:#173b2e}#native-admin-wablast h3{color:#07553e}#native-admin-wablast button{color:#fff}';box.append(st);
    box.append(el('h3','Jemputan Group WhatsApp 2027'));
-   const desc=el('p','Hantar jemputan group "Pengurusan UPKK Syafie Legacy" kepada penjaga APPROVED 2027 melalui Fonnte. Satu mesej bagi setiap no. telefon. Penjaga yang sudah dihantar TIDAK akan dihantar semula. Mesej dihantar berperingkat (15–30 saat setiap mesej).');
+   const desc=el('p','Hantar jemputan group "Pengurusan UPKK Syafie Legacy" kepada penjaga APPROVED 2027 melalui Fonnte. Satu mesej bagi setiap no. telefon. Penjaga yang sudah dihantar TIDAK akan dihantar semula. Untuk elak sekatan WhatsApp: maksimum 20 penjaga sehari, selang rawak 90–180 saat setiap mesej. Tekan lagi esok untuk baki.');
    desc.style.cssText='font-size:12px;line-height:1.5';box.append(desc);
    const sum=el('p','—');sum.id='native-admin-wablast-summary';sum.style.cssText='font-size:16px;font-weight:700;color:#07553e';box.append(sum);
    const actions=el('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:8px 0';
@@ -576,7 +576,7 @@
  async function sendWaBlast(){
    if(!token||waBusy)return;
    if(!waPending){waMsg('Tekan "Muat Status Jemputan" dahulu. Hanya penjaga yang BELUM menerima akan dihantar.');return;}
-   if(!window.confirm('Hantar jemputan group WhatsApp kepada '+waPending+' penjaga yang belum menerima? Mesej tidak boleh ditarik balik.'))return;
+   if(!window.confirm('Hantar jemputan group WhatsApp kepada '+Math.min(waPending,20)+' penjaga yang belum menerima (maks 20 sehari)? Mesej tidak boleh ditarik balik.'))return;
    const session=token;waBusy=true;waMsg('Menghantar ke Fonnte...');
    const r=await waRpc('adminSend',[session]);
    waBusy=false;
