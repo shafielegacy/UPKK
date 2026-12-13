@@ -112,6 +112,8 @@
    put('2027','bayaran',monthly);
    // Program Rujukan 2027 dipaparkan bawah Senarai Bayaran.
    put('2027','bayaran',$('native-admin-referral'));
+   // Jemputan Group WhatsApp 2027 (Fonnte) di bawah Pengurusan Murid.
+   put('2027','murid',$('native-admin-wablast'));
    // The 2026 OTP bridge is read-only; never expose old unauthenticated Legacy actions.
    const readonlyMessage=el('p','Senarai murid lengkap memerlukan sambungan Admin OTP berautoriti. Fungsi Legacy lama tidak dibuka dari portal ini.');
    readonlyMessage.className='upkk-admin-note';put('2026','murid',readonlyMessage);
@@ -525,6 +527,63 @@
      }
    }
  }
+ /* ---------- Jemputan Group WhatsApp 2027 (Fonnte) ---------- */
+ let waBusy=false;
+ async function waRpc(fn,args){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),60000);
+   try{
+     const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesWaBlast2027',rpc:fn,args}),mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok)throw new Error('x');
+     return await response.json();
+   }catch(_){return {success:false,message:'Sambungan pentadbir tidak tersedia.'};}
+   finally{clearTimeout(timeout);}
+ }
+ function waMsg(text){const n=$('native-admin-wablast-message');if(n)n.textContent=text||'';}
+ function buildWaBlastSection(){
+   const box=el('section');box.id='native-admin-wablast';box.style.cssText='margin:24px 0;padding:18px;border:1px solid #9fd8b8;border-radius:14px;background:#f5fff9;color:#173b2e';
+   const st=el('style');st.textContent='#native-admin-wablast,#native-admin-wablast p,#native-admin-wablast div,#native-admin-wablast strong{color:#173b2e}#native-admin-wablast h3{color:#07553e}#native-admin-wablast button{color:#fff}';box.append(st);
+   box.append(el('h3','Jemputan Group WhatsApp 2027'));
+   const desc=el('p','Hantar jemputan group "Pengurusan UPKK Syafie Legacy" kepada penjaga APPROVED 2027 melalui Fonnte. Satu mesej bagi setiap no. telefon. Penjaga yang sudah dihantar TIDAK akan dihantar semula. Mesej dihantar berperingkat (15–30 saat setiap mesej).');
+   desc.style.cssText='font-size:12px;line-height:1.5';box.append(desc);
+   const sum=el('p','—');sum.id='native-admin-wablast-summary';sum.style.cssText='font-size:16px;font-weight:700;color:#07553e';box.append(sum);
+   const actions=el('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:8px 0';
+   actions.append(makeButton('Muat Status Jemputan','native-admin-wablast-load',loadWaBlast));
+   actions.append(makeButton('Hantar ke Penjaga Belum Terima','native-admin-wablast-send',sendWaBlast));
+   box.append(actions);
+   const msg=el('p','');msg.id='native-admin-wablast-message';msg.setAttribute('role','status');msg.style.cssText='font-size:12px;margin:10px 0';box.append(msg);
+   const list=el('div');list.id='native-admin-wablast-list';box.append(list);
+   return box;
+ }
+ let waPending=0;
+ async function loadWaBlast(){
+   if(!token||waBusy)return;
+   const session=token;waBusy=true;waMsg('Memuatkan...');
+   const r=await waRpc('adminGet',[session]);
+   waBusy=false;
+   if(token!==session||handleExpiredAdmin(r,session))return;
+   if(!r?.success){waMsg(r?.message||'Status jemputan tidak dapat dimuatkan.');return;}
+   waPending=r.pending;
+   $('native-admin-wablast-summary').textContent='Sudah dihantar: '+r.sent+' · Belum: '+r.pending+' · Jumlah: '+r.total+(r.invalid?' · No. telefon tidak sah: '+r.invalid:'');
+   waMsg(r.tokenSet?'':'Token Fonnte belum ditetapkan.');
+   const list=$('native-admin-wablast-list');list.replaceChildren();
+   const items=r.items.slice().sort((a,b)=>Number(a.sent)-Number(b.sent));
+   for(const it of items){
+     const line=el('div',(it.sent?'✓ ':'• ')+it.name+' · '+it.phone+(it.sent?' · dihantar '+it.sentAt:' · BELUM'));
+     line.style.cssText='font-size:12px;padding:4px 0;border-bottom:1px solid #e5e7eb'+(it.sent?'':';font-weight:700;color:#9a3412');
+     list.append(line);
+   }
+ }
+ async function sendWaBlast(){
+   if(!token||waBusy)return;
+   if(!waPending){waMsg('Tekan "Muat Status Jemputan" dahulu. Hanya penjaga yang BELUM menerima akan dihantar.');return;}
+   if(!window.confirm('Hantar jemputan group WhatsApp kepada '+waPending+' penjaga yang belum menerima? Mesej tidak boleh ditarik balik.'))return;
+   const session=token;waBusy=true;waMsg('Menghantar ke Fonnte...');
+   const r=await waRpc('adminSend',[session]);
+   waBusy=false;
+   if(token!==session||handleExpiredAdmin(r,session))return;
+   waMsg(r?.success?('Berjaya dihantar ke barisan Fonnte: '+r.count+' penjaga. '+(r.message||'')):(r?.message||'Gagal menghantar.'));
+   waPending=0;if(r?.success)loadWaBlast();
+ }
  /* ---------- Program Rujukan 2027 (Ajak Kawan) ---------- */
  let referralBusy=false;
  async function referralRpc(fn,args){
@@ -678,6 +737,7 @@
    const list=el('div');list.id='native-admin-monthly-list';monthly.append(list);
    container.append(monthly);
    container.append(buildReferralSection());
+   container.append(buildWaBlastSection());
  }
  async function refresh(skipMonthly=false){
    if(busy||!token)return;const session=token;setBusy(true);status('Memuatkan permohonan...');
