@@ -538,8 +538,9 @@
  }
  function referralMsg(text){const n=$('native-admin-referral-message');if(n)n.textContent=text||'';}
  function buildReferralSection(){
-   const box=el('section');box.id='native-admin-referral';box.style.cssText='margin:24px 0;padding:18px;border:1px solid #dfbd77;border-radius:14px;background:#fffdf6';
-   box.append(el('h3','Program Rujukan · Ajak Kawan 2027'));
+   const box=el('section');box.id='native-admin-referral';box.style.cssText='margin:24px 0;padding:18px;border:1px solid #dfbd77;border-radius:14px;background:#fffdf6;color:#173b2e';
+   const rh=el('h3','Program Rujukan · Ajak Kawan 2027');rh.style.color='#07553e';box.append(rh);
+   const rstyle=el('style');rstyle.textContent='#native-admin-referral,#native-admin-referral p,#native-admin-referral label,#native-admin-referral div,#native-admin-referral h4,#native-admin-referral strong{color:#173b2e}#native-admin-referral h3{color:#07553e}#native-admin-referral button{color:#fff}';box.append(rstyle);
    const desc=el('p','1 pelajar baharu yang DILULUSKAN = 1 bulan percuma untuk perujuk. Adik-beradik/anak sendiri tidak dikira (semak nota SEMAK). Bulan percuma untuk seorang anak sahaja. Ganjaran kekal walaupun pelajar berhenti. Admin sahkan setiap rujukan dan tandakan bulan percuma secara manual.');
    desc.style.cssText='font-size:12px;line-height:1.5';box.append(desc);
    const setting=el('div');setting.style.cssText='display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0';
@@ -614,7 +615,7 @@
    const list=$('native-admin-referral-list');list.replaceChildren();
    if(!r.items.length){list.append(el('p','Belum ada rujukan.'));return;}
    for(const it of r.items){
-     const card=el('div');card.style.cssText='border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0;font-size:12px;line-height:1.6;background:#fff';
+     const card=el('div');card.style.cssText='border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0;font-size:12px;line-height:1.6;background:#fff;color:#173b2e';
      card.append(el('strong',it.refId+' · '+it.status));
      card.append(el('div','Perujuk: '+(it.referrerName||it.referrerEmail||'-')+' ('+it.code+')'));
      card.append(el('div','Pelajar baharu: '+(it.studentName||'-')+' · Status daftar: '+it.nativeStatus));
