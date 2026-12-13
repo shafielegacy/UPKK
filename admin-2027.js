@@ -570,10 +570,17 @@
    $('native-admin-wablast-summary').textContent='Sudah dihantar: '+r.sent+' · Belum: '+r.pending+' · Jumlah: '+r.total+(r.invalid?' · No. telefon tidak sah: '+r.invalid:'');
    waMsg(r.tokenSet?'':'Token Fonnte belum ditetapkan.');
    const list=$('native-admin-wablast-list');list.replaceChildren();
-   const items=r.items.slice().sort((a,b)=>Number(a.sent)-Number(b.sent));
+   const waKind=it=>{if(!it.sent)return 0;const t=String(it.sentAt||'');return /DALAM BARISAN/.test(t)?1:/GAGAL/.test(t)?0:/DIHANTAR/.test(t)?2:/SAMPAI/.test(t)?3:/DIBACA/.test(t)?4:1;};
+   const waStyle=[['BELUM / GAGAL','#fde2e2','#dc2626','#991b1b'],['DALAM BARISAN','#fff1d6','#f59e0b','#92400e'],['DIHANTAR','#eef9e0','#84cc16','#3f6212'],['SAMPAI','#d9f7e3','#22c55e','#166534'],['DIBACA','#cfe9ff','#2563eb','#1e3a8a']];
+   const items=r.items.slice().sort((a,b)=>waKind(a)-waKind(b));
+   const counts=[0,0,0,0,0];for(const it of items)counts[waKind(it)]++;
+   const legend=el('div');legend.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:8px 0';
+   waStyle.forEach(([lab,bg,bd,fg],k)=>{const b=el('span',lab+': '+counts[k]);b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:'+bg+';border:1px solid '+bd+';color:'+fg;legend.append(b);});
+   list.append(legend);
    for(const it of items){
-     const line=el('div',(it.sent?'✓ ':'• ')+it.name+' · '+it.phone+(it.sent?' · dihantar '+it.sentAt:' · BELUM'));
-     line.style.cssText='font-size:12px;padding:4px 0;border-bottom:1px solid #e5e7eb'+(it.sent?'':';font-weight:700;color:#9a3412');
+     const [,bg,bd,fg]=waStyle[waKind(it)];
+     const line=el('div',(it.sent?'':'• ')+it.name+' · '+it.phone+(it.sent?' · dihantar '+it.sentAt:' · BELUM DIHANTAR'));
+     line.style.cssText='font-size:12px;padding:6px 10px;margin:3px 0;border-radius:8px;border-left:6px solid '+bd+';background:'+bg+';color:'+fg+';font-weight:'+(waKind(it)<2?'700':'500');
      list.append(line);
    }
  }
