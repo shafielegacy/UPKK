@@ -216,7 +216,8 @@ function submitNativeEdaftarUI(confirmed) {
     modKelas:$('ed-mod-kelas').value,
     paymentOption:$('ed-payment-option').value,
     quotedTotal:nativeEdaftarState.quotedTotal,
-    otpTicket:nativeEdaftarState.otpTicket
+    otpTicket:nativeEdaftarState.otpTicket,
+    referralCode:($('ed-referral-wrap')&&!$('ed-referral-wrap').hidden&&$('ed-referral'))?$('ed-referral').value.toUpperCase().replace(/[\s-]+/g,''):''
   };
   if(confirmed!==true){
     var dialog=$('ed-confirm-dialog');
@@ -420,3 +421,25 @@ document.addEventListener('DOMContentLoaded',function(){[['ed-confirm-cancel',cl
   }
   document.addEventListener('DOMContentLoaded',initialise);
 })();
+
+// Program Rujukan 2027: medan hanya dipaparkan jika pelayan mengesahkan program aktif.
+async function initNativeReferralUI(){
+  var wrap=$('ed-referral-wrap'),input=$('ed-referral');
+  if(!wrap||!input)return;
+  var cfg=window.UPKK_EDAFTAR_CONFIG||{};
+  if(cfg.enabled!==true||!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(cfg.endpoint||''))return;
+  try{
+    var params=new URLSearchParams(location.search),ref=String(params.get('ref')||'').toUpperCase().replace(/[\s-]+/g,'');
+    if(/^SL[A-Z]{1,8}\d{2}$/.test(ref))input.value=ref;
+  }catch(_){}
+  input.addEventListener('input',function(){input.value=input.value.toUpperCase().replace(/[\s-]+/g,'');});
+  var ctrl=new AbortController(),timer=setTimeout(function(){ctrl.abort();},20000);
+  try{
+    var response=await fetch(cfg.endpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'follow',
+      referrerPolicy:'no-referrer',cache:'no-store',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'pagesReferral2027',rpc:'publicStatus',args:[]}),signal:ctrl.signal});
+    var result=response.ok?await response.json():null;
+    wrap.hidden=!(result&&result.success===true&&result.active===true);
+  }catch(_){wrap.hidden=true;}finally{clearTimeout(timer);}
+}
+document.addEventListener('DOMContentLoaded',initNativeReferralUI);

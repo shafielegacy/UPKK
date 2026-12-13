@@ -229,6 +229,7 @@ function clear(){
  checkStatus='reauth';
  promptOpen=false;
  $('native-parent-2027-inline')?.remove();
+ $('d-referral')?.remove();
  const selector=$('d-session-selector');
  if(selector){selector.replaceChildren();selector.style.display='none';}
  $('page-dashboard')?.classList.remove('native-parent-2027-view');
@@ -257,13 +258,41 @@ async function lookup(email,pin){
      result.children.some(child=>!child||typeof child!=='object'||Array.isArray(child))){
    return {status:'unavailable'};
   }
-  return {status:'verified',children:result.children,guardianName:result.guardianName};
+  return {status:'verified',children:result.children,guardianName:result.guardianName,referral:result.referral};
  }catch(_){
   return {status:ctrl.signal.aborted?'timeout':'unavailable'};
  }finally{
   clearTimeout(timer);
   if(activeLookup===ctrl)activeLookup=null;
  }
+}
+
+// Program Rujukan 2027: REFF ID di bawah nama penjaga (hanya selepas login disahkan pelayan).
+function renderReferral(info){
+ $('d-referral')?.remove();
+ const code=String(info&&info.code||'').trim();
+ const anchor=$('d-penjaga');
+ if(!anchor||!/^SL[A-Z]{1,8}\d{2}$/.test(code))return;
+ const box=document.createElement('div');
+ box.id='d-referral';
+ box.style.cssText='margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;opacity:.95';
+ const label=document.createElement('span');label.textContent='REFF ID:';
+ const value=document.createElement('strong');value.textContent=code;value.style.cssText='letter-spacing:1px;font-size:14px';
+ const copy=document.createElement('button');copy.type='button';copy.textContent='Salin';
+ copy.style.cssText='font-size:11px;padding:2px 10px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer';
+ copy.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(code);copy.textContent='Disalin ✓';}
+  catch(_){copy.textContent=code;}
+  setTimeout(()=>{copy.textContent='Salin';},2000);
+ });
+ box.append(label,value,copy);
+ const baki=Number(info.baki)||0,pending=Number(info.pending)||0;
+ if(baki>0||pending>0){
+  const note=document.createElement('span');
+  note.textContent='Bulan percuma: '+baki+(pending>0?' (+'+pending+' dalam semakan)':'');
+  box.append(note);
+ }
+ anchor.insertAdjacentElement('afterend',box);
 }
 
 function renderSelector(){
@@ -629,6 +658,7 @@ async function afterLegacyLogin(email,pin,open2027=false){
  checkStatus=result.status;
  if(result.status==='verified'){
   children=result.children;
+  renderReferral(result.referral);
   saveEligibleIndices(eligibleLegacyIndices(children),nativeOtherChildEligible(children));
   activeIndex=0;
   promptOpen=false;
@@ -658,6 +688,7 @@ async function tryNativeOnly(email,pin){
  S.user={success:true,role:'parent',email:normalEmail(email),namaIbuBapa:guardian,anak:children.map(c=>({namaMurid:c.studentName,tarikhDaftar:''})),nativeOnly:true};
  S.anakIdx=0;
  if($('d-penjaga'))$('d-penjaga').textContent=guardian||'Nama penjaga belum tersedia';
+ renderReferral(result.referral);
  show2027();
  return 'verified';
 }

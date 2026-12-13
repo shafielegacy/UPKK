@@ -523,6 +523,120 @@
      }
    }
  }
+ /* ---------- Program Rujukan 2027 (Ajak Kawan) ---------- */
+ let referralBusy=false;
+ async function referralRpc(fn,args){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
+   try{
+     const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesReferral2027',rpc:fn,args}),mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok)throw new Error('x');
+     return await response.json();
+   }catch(_){return {success:false,message:'Sambungan pentadbir tidak tersedia.'};}
+   finally{clearTimeout(timeout);}
+ }
+ function referralMsg(text){const n=$('native-admin-referral-message');if(n)n.textContent=text||'';}
+ function buildReferralSection(){
+   const box=el('section');box.id='native-admin-referral';box.style.cssText='margin:24px 0;padding:18px;border:1px solid #dfbd77;border-radius:14px;background:#fffdf6';
+   box.append(el('h3','Program Rujukan · Ajak Kawan 2027'));
+   const desc=el('p','1 pelajar baharu yang DILULUSKAN = 1 bulan percuma untuk perujuk. Admin sahkan setiap rujukan dan tandakan bulan percuma secara manual.');
+   desc.style.cssText='font-size:12px;line-height:1.5';box.append(desc);
+   const setting=el('div');setting.style.cssText='display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0';
+   const state=el('strong','—');state.id='native-admin-referral-state';
+   const dateLabel=el('label','Tarikh tamat:');dateLabel.style.cssText='font-size:12px';
+   const date=el('input',undefined,'form-inp');date.type='date';date.id='native-admin-referral-end';date.style.cssText='max-width:170px';
+   dateLabel.append(date);
+   const toggle=makeButton('—','native-admin-referral-toggle',()=>saveReferralSettings(null));
+   const saveDate=makeButton('Simpan Tarikh','native-admin-referral-date',()=>saveReferralSettings(undefined));
+   setting.append(state,dateLabel,toggle,saveDate);box.append(setting);
+   const actions=el('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
+   actions.append(makeButton('Muat Senarai Rujukan','native-admin-referral-load',loadReferral));
+   actions.append(makeButton('Jana REFF ID Semua Ibu Bapa','native-admin-referral-generate',generateReferralCodes));
+   box.append(actions);
+   const msg=el('p','');msg.id='native-admin-referral-message';msg.setAttribute('role','status');msg.style.cssText='font-size:12px;margin:10px 0';box.append(msg);
+   const summary=el('div');summary.id='native-admin-referral-summary';box.append(summary);
+   const list=el('div');list.id='native-admin-referral-list';box.append(list);
+   return box;
+ }
+ let referralSettings=null;
+ function renderReferralState(settings,active){
+   referralSettings=settings;
+   const st=$('native-admin-referral-state'),btn=$('native-admin-referral-toggle'),date=$('native-admin-referral-end');
+   if(st){st.textContent=settings.enabled?(active?'Status: ON (aktif)':'Status: ON (sudah tamat tarikh)'):'Status: OFF';st.style.color=active?'#07553e':'#9a3412';}
+   if(btn)btn.textContent=settings.enabled?'Tukar ke OFF':'Tukar ke ON';
+   if(date)date.value=settings.endDate||'';
+ }
+ async function saveReferralSettings(mode){
+   if(!token||referralBusy||!referralSettings){referralMsg(referralSettings?'':'Tekan "Muat Senarai Rujukan" dahulu.');return;}
+   const enabled=mode===null?!referralSettings.enabled:referralSettings.enabled;
+   const endDate=$('native-admin-referral-end')?.value||referralSettings.endDate;
+   if(mode===null&&!window.confirm(enabled?'Hidupkan Program Rujukan? Medan kod rujukan akan dipaparkan di eDaftar.':'Matikan Program Rujukan? Rujukan baharu tidak lagi diterima. Kredit sedia ada kekal.'))return;
+   const session=token;referralBusy=true;referralMsg('Menyimpan tetapan...');
+   const r=await referralRpc('adminSettings',[session,enabled,endDate]);
+   referralBusy=false;
+   if(token!==session||handleExpiredAdmin(r,session))return;
+   if(!r?.success){referralMsg(r?.message||'Tetapan gagal disimpan.');return;}
+   renderReferralState(r.settings,r.active);referralMsg('Tetapan disimpan.');
+ }
+ async function generateReferralCodes(){
+   if(!token||referralBusy)return;
+   if(!window.confirm('Jana REFF ID untuk semua ibu bapa yang mempunyai anak APPROVED 2027? Kod sedia ada tidak berubah.'))return;
+   const session=token;referralBusy=true;referralMsg('Menjana REFF ID...');
+   const r=await referralRpc('adminGenerate',[session]);
+   referralBusy=false;
+   if(token!==session||handleExpiredAdmin(r,session))return;
+   referralMsg(r?.success?('Selesai. Kod baharu: '+r.created+' · Jumlah ibu bapa berkod: '+r.total):(r?.message||'Gagal menjana kod.'));
+   if(r?.success)loadReferral();
+ }
+ async function loadReferral(){
+   if(!token||referralBusy)return;
+   const session=token;referralBusy=true;referralMsg('Memuatkan...');
+   const r=await referralRpc('adminGet',[session]);
+   referralBusy=false;
+   if(token!==session||handleExpiredAdmin(r,session))return;
+   if(!r?.success){referralMsg(r?.message||'Senarai rujukan tidak dapat dimuatkan.');return;}
+   renderReferralState(r.settings,r.active);
+   referralMsg('REFF ID dikeluarkan: '+r.codesIssued+' · Rekod rujukan: '+r.items.length);
+   const summary=$('native-admin-referral-summary');summary.replaceChildren();
+   if(r.summary.length){
+     summary.append(el('h4','Baki bulan percuma mengikut perujuk'));
+     for(const s of r.summary){
+       const line=el('p',(s.nama||s.email)+' · '+(s.code||'-')+' · Layak '+s.layak+' · Diguna '+s.diguna+' · Baki '+s.baki+(s.pending?' · Menunggu '+s.pending:''));
+       line.style.cssText='font-size:12px;margin:4px 0';summary.append(line);
+     }
+   }
+   const list=$('native-admin-referral-list');list.replaceChildren();
+   if(!r.items.length){list.append(el('p','Belum ada rujukan.'));return;}
+   for(const it of r.items){
+     const card=el('div');card.style.cssText='border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0;font-size:12px;line-height:1.6;background:#fff';
+     card.append(el('strong',it.refId+' · '+it.status));
+     card.append(el('div','Perujuk: '+(it.referrerName||it.referrerEmail||'-')+' ('+it.code+')'));
+     card.append(el('div','Pelajar baharu: '+(it.studentName||'-')+' · Status daftar: '+it.nativeStatus));
+     card.append(el('div','Tarikh: '+it.createdAt+(it.usedMonth?' · Bulan percuma: '+it.usedMonth:'')+(it.note?' · Nota: '+it.note:'')));
+     if(it.decidedBy)card.append(el('div','Oleh: '+it.decidedBy+' · '+it.decidedAt));
+     const row=el('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
+     const act=(label,action)=>{const b=el('button',label,'btn btn-green');b.type='button';b.style.cssText='padding:6px 12px;font-size:12px';b.onclick=()=>decideReferral(it,action);row.append(b);};
+     if(it.status==='PENDING'){act('Sahkan LAYAK','LAYAK');act('Batal','BATAL');}
+     if(it.status==='LAYAK'){act('Guna Bulan Percuma','DIGUNA');act('Batal','BATAL');}
+     if(row.childElementCount)card.append(row);
+     list.append(card);
+   }
+ }
+ async function decideReferral(it,action){
+   if(!token||referralBusy)return;
+   let value='';
+   if(action==='DIGUNA'){
+     value=String(window.prompt('Bulan yang dijadikan PERCUMA untuk '+(it.referrerName||it.referrerEmail)+' (format YYYY-MM, cth. 2027-02):','')||'').trim();
+     if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(value)){if(value)referralMsg('Format bulan tidak sah.');return;}
+   }else if(action==='BATAL'){
+     value=String(window.prompt('Sebab batal:','')||'').trim();if(!value)return;
+   }else if(!window.confirm('Sahkan '+it.refId+' sebagai LAYAK (1 bulan percuma untuk perujuk)?'))return;
+   const session=token;referralBusy=true;referralMsg('Menyimpan...');
+   const r=await referralRpc('adminDecide',[session,it.refId,action,value,it.status]);
+   referralBusy=false;
+   if(token!==session||handleExpiredAdmin(r,session))return;
+   if(!r?.success){referralMsg(r?.message||'Gagal disimpan.');return;}
+   referralMsg(it.refId+' dikemas kini.');loadReferral();
+ }
  function buildNativeDashboard(container){
    const controls=el('div');controls.style.cssText='display:grid;gap:10px;margin:14px 0';
    const search=el('input',undefined,'form-inp');search.type='search';search.placeholder='Cari murid / penjaga / ID permohonan';
@@ -551,7 +665,7 @@
    message.style.cssText='font-size:12px;margin:10px 0';monthly.append(message);
    const list=el('div');list.id='native-admin-monthly-list';monthly.append(list);
    container.append(monthly);
-
+   container.append(buildReferralSection());
  }
  async function refresh(skipMonthly=false){
    if(busy||!token)return;const session=token;setBusy(true);status('Memuatkan permohonan...');
