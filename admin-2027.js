@@ -110,6 +110,8 @@
    if(listing)put('2027','murid',listing);
    // Monthly eBayar listing and approval buttons stay unchanged.
    put('2027','bayaran',monthly);
+   // Program Rujukan 2027 dipaparkan bawah Senarai Bayaran.
+   put('2027','bayaran',$('native-admin-referral'));
    // The 2026 OTP bridge is read-only; never expose old unauthenticated Legacy actions.
    const readonlyMessage=el('p','Senarai murid lengkap memerlukan sambungan Admin OTP berautoriti. Fungsi Legacy lama tidak dibuka dari portal ini.');
    readonlyMessage.className='upkk-admin-note';put('2026','murid',readonlyMessage);
