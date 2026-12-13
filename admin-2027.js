@@ -538,16 +538,19 @@
  function buildReferralSection(){
    const box=el('section');box.id='native-admin-referral';box.style.cssText='margin:24px 0;padding:18px;border:1px solid #dfbd77;border-radius:14px;background:#fffdf6';
    box.append(el('h3','Program Rujukan · Ajak Kawan 2027'));
-   const desc=el('p','1 pelajar baharu yang DILULUSKAN = 1 bulan percuma untuk perujuk. Admin sahkan setiap rujukan dan tandakan bulan percuma secara manual.');
+   const desc=el('p','1 pelajar baharu yang DILULUSKAN = 1 bulan percuma untuk perujuk. Adik-beradik/anak sendiri tidak dikira (semak nota SEMAK). Bulan percuma untuk seorang anak sahaja. Ganjaran kekal walaupun pelajar berhenti. Admin sahkan setiap rujukan dan tandakan bulan percuma secara manual.');
    desc.style.cssText='font-size:12px;line-height:1.5';box.append(desc);
    const setting=el('div');setting.style.cssText='display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0';
    const state=el('strong','—');state.id='native-admin-referral-state';
+   const startLabel=el('label','Tarikh mula:');startLabel.style.cssText='font-size:12px';
+   const start=el('input',undefined,'form-inp');start.type='date';start.id='native-admin-referral-start';start.style.cssText='max-width:170px';
+   startLabel.append(start);
    const dateLabel=el('label','Tarikh tamat:');dateLabel.style.cssText='font-size:12px';
    const date=el('input',undefined,'form-inp');date.type='date';date.id='native-admin-referral-end';date.style.cssText='max-width:170px';
    dateLabel.append(date);
    const toggle=makeButton('—','native-admin-referral-toggle',()=>saveReferralSettings(null));
    const saveDate=makeButton('Simpan Tarikh','native-admin-referral-date',()=>saveReferralSettings(undefined));
-   setting.append(state,dateLabel,toggle,saveDate);box.append(setting);
+   setting.append(state,startLabel,dateLabel,toggle,saveDate);box.append(setting);
    const actions=el('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
    actions.append(makeButton('Muat Senarai Rujukan','native-admin-referral-load',loadReferral));
    actions.append(makeButton('Jana REFF ID Semua Ibu Bapa','native-admin-referral-generate',generateReferralCodes));
@@ -561,7 +564,8 @@
  function renderReferralState(settings,active){
    referralSettings=settings;
    const st=$('native-admin-referral-state'),btn=$('native-admin-referral-toggle'),date=$('native-admin-referral-end');
-   if(st){st.textContent=settings.enabled?(active?'Status: ON (aktif)':'Status: ON (sudah tamat tarikh)'):'Status: OFF';st.style.color=active?'#07553e':'#9a3412';}
+   if(st){st.textContent=settings.enabled?(active?'Status: ON (aktif)':'Status: ON (di luar tempoh tarikh)'):'Status: OFF';st.style.color=active?'#07553e':'#9a3412';}
+   const start=$('native-admin-referral-start');if(start)start.value=settings.startDate||'';
    if(btn)btn.textContent=settings.enabled?'Tukar ke OFF':'Tukar ke ON';
    if(date)date.value=settings.endDate||'';
  }
@@ -569,9 +573,10 @@
    if(!token||referralBusy||!referralSettings){referralMsg(referralSettings?'':'Tekan "Muat Senarai Rujukan" dahulu.');return;}
    const enabled=mode===null?!referralSettings.enabled:referralSettings.enabled;
    const endDate=$('native-admin-referral-end')?.value||referralSettings.endDate;
+   const startDate=$('native-admin-referral-start')?.value||referralSettings.startDate;
    if(mode===null&&!window.confirm(enabled?'Hidupkan Program Rujukan? Medan kod rujukan akan dipaparkan di eDaftar.':'Matikan Program Rujukan? Rujukan baharu tidak lagi diterima. Kredit sedia ada kekal.'))return;
    const session=token;referralBusy=true;referralMsg('Menyimpan tetapan...');
-   const r=await referralRpc('adminSettings',[session,enabled,endDate]);
+   const r=await referralRpc('adminSettings',[session,enabled,startDate,endDate]);
    referralBusy=false;
    if(token!==session||handleExpiredAdmin(r,session))return;
    if(!r?.success){referralMsg(r?.message||'Tetapan gagal disimpan.');return;}
@@ -611,7 +616,8 @@
      card.append(el('strong',it.refId+' · '+it.status));
      card.append(el('div','Perujuk: '+(it.referrerName||it.referrerEmail||'-')+' ('+it.code+')'));
      card.append(el('div','Pelajar baharu: '+(it.studentName||'-')+' · Status daftar: '+it.nativeStatus));
-     card.append(el('div','Tarikh: '+it.createdAt+(it.usedMonth?' · Bulan percuma: '+it.usedMonth:'')+(it.note?' · Nota: '+it.note:'')));
+     card.append(el('div','Tarikh: '+it.createdAt+(it.usedMonth?' · Bulan percuma: '+it.usedMonth:'')));
+     if(it.note){const n=el('div','Nota: '+it.note);if(/^SEMAK/.test(it.note))n.style.cssText='color:#9a3412;font-weight:700';card.append(n);}
      if(it.decidedBy)card.append(el('div','Oleh: '+it.decidedBy+' · '+it.decidedAt));
      const row=el('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
      const act=(label,action)=>{const b=el('button',label,'btn btn-green');b.type='button';b.style.cssText='padding:6px 12px;font-size:12px';b.onclick=()=>decideReferral(it,action);row.append(b);};
@@ -627,6 +633,9 @@
    if(action==='DIGUNA'){
      value=String(window.prompt('Bulan yang dijadikan PERCUMA untuk '+(it.referrerName||it.referrerEmail)+' (format YYYY-MM, cth. 2027-02):','')||'').trim();
      if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(value)){if(value)referralMsg('Format bulan tidak sah.');return;}
+     const child=String(window.prompt('Nama anak yang menerima bulan percuma (seorang anak sahaja):','')||'').trim();
+     if(!child)return;
+     value=value+'|'+child;
    }else if(action==='BATAL'){
      value=String(window.prompt('Sebab batal:','')||'').trim();if(!value)return;
    }else if(!window.confirm('Sahkan '+it.refId+' sebagai LAYAK (1 bulan percuma untuk perujuk)?'))return;
