@@ -68,7 +68,8 @@
   ['kutipan','Kutipan per Bulan'],
   ['murid','Pengurusan Murid'],
   ['bayaran','Senarai Bayaran'],
-  ['duplikat','Scan Duplikat MyKid']
+  ['duplikat','Scan Duplikat MyKid'],
+  ['whatsapp','💬 Jemputan WhatsApp']
  ];
  function createNavigation(){
    const body=$('admin-tab-dashboard')?.querySelector('.adm-body');
@@ -113,7 +114,8 @@
    // Program Rujukan 2027 dipaparkan bawah Senarai Bayaran.
    put('2027','bayaran',$('native-admin-referral'));
    // Jemputan Group WhatsApp 2027 (Fonnte) di bawah Pengurusan Murid.
-   put('2027','murid',$('native-admin-wablast'));
+   put('2027','whatsapp',$('native-admin-wablast'));
+   {const m=el('p','Jemputan WhatsApp hanya untuk sesi 2027.');m.className='upkk-admin-note';put('2026','whatsapp',m);}
    // The 2026 OTP bridge is read-only; never expose old unauthenticated Legacy actions.
    const readonlyMessage=el('p','Senarai murid lengkap memerlukan sambungan Admin OTP berautoriti. Fungsi Legacy lama tidak dibuka dari portal ini.');
    readonlyMessage.className='upkk-admin-note';put('2026','murid',readonlyMessage);
@@ -132,6 +134,7 @@
      for(const [key,label] of navItems){
        const btn=el('button',label);btn.type='button';btn.className='upkk-admin-menu-btn';
        btn.dataset.adminMenu=key;btn.addEventListener('click',()=>selectMenu(key));
+       if(key==='whatsapp')btn.style.cssText='background:#25D366;color:#fff;font-weight:700;border-color:#1da851';
        nav.append(btn);
      }
      bar.prepend(nav);
@@ -179,6 +182,7 @@
    }
    if(activeYear==='2027'&&dashboardMenus.includes(activeMenu))void refreshDashboard2027();
    if(activeYear==='2027'&&activeMenu==='bayaran')void refreshMonthly();
+   if(activeYear==='2027'&&activeMenu==='whatsapp')void loadWaBlast();
    if(typeof window.switchAdminTab==='function')window.switchAdminTab('dashboard');
  }
 
@@ -540,9 +544,9 @@
  }
  function waMsg(text){const n=$('native-admin-wablast-message');if(n)n.textContent=text||'';}
  function buildWaBlastSection(){
-   const box=el('section');box.id='native-admin-wablast';box.style.cssText='margin:24px 0;padding:18px;border:1px solid #9fd8b8;border-radius:14px;background:#f5fff9;color:#173b2e';
-   const st=el('style');st.textContent='#native-admin-wablast,#native-admin-wablast p,#native-admin-wablast div,#native-admin-wablast strong{color:#173b2e}#native-admin-wablast h3{color:#07553e}#native-admin-wablast button{color:#fff}';box.append(st);
-   box.append(el('h3','Jemputan Group WhatsApp 2027'));
+   const box=el('section');box.id='native-admin-wablast';box.style.cssText='margin:24px 0;padding:18px;border:3px solid #25D366;border-radius:14px;background:#e9fbef;color:#173b2e';
+   const st=el('style');st.textContent='#native-admin-wablast,#native-admin-wablast p,#native-admin-wablast div,#native-admin-wablast strong{color:#173b2e}#native-admin-wablast h3{color:#07553e}#native-admin-wablast button{color:#fff;background:#25D366;border-color:#1da851}#native-admin-wablast h3{color:#128C7E}';box.append(st);
+   box.append(el('h3','💬 Jemputan Group WhatsApp 2027'));
    const desc=el('p','Hantar jemputan group "Pengurusan UPKK Syafie Legacy" kepada penjaga APPROVED 2027 melalui Fonnte. Satu mesej bagi setiap no. telefon. Penjaga yang sudah dihantar TIDAK akan dihantar semula. Untuk elak sekatan WhatsApp: maksimum 20 penjaga sehari, selang rawak 90–180 saat setiap mesej. Tekan lagi esok untuk baki.');
    desc.style.cssText='font-size:12px;line-height:1.5';box.append(desc);
    const sum=el('p','—');sum.id='native-admin-wablast-summary';sum.style.cssText='font-size:16px;font-weight:700;color:#07553e';box.append(sum);
