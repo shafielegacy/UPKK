@@ -14,6 +14,12 @@ Platform digital untuk memudahkan urusan pendaftaran murid, pembayaran yuran dan
 | eBayar | Penghantaran bukti pembayaran yuran |
 | eSemak | Semakan status pendaftaran dan pembayaran |
 
+## Kemas kini 13 Disember 2026
+
+- **Program Rujukan "Ajak Kawan, Yuran Percuma"** (13–31 Disember 2026): setiap ibu bapa berdaftar mempunyai **REFF ID** yang dipaparkan di bawah nama penjaga selepas log masuk. Kawan yang mendaftar sebagai pelajar baharu boleh memasukkan kod ini dalam eDaftar. Setiap rujukan yang diluluskan memberi satu bulan yuran percuma kepada perujuk, tertakluk kepada syarat program.
+- **Group WhatsApp rasmi "Pengurusan UPKK Syafie Legacy"**: jemputan dihantar secara berperingkat kepada penjaga murid yang diluluskan. Group ini khusus untuk makluman kelas UPKK.
+- **Tarik diri**: jika pendaftaran murid telah ditarik diri, log masuk penjaga bagi sesi 2027 akan memaparkan makluman tersebut. Hubungi urusetia jika ini satu kesilapan.
+
 ## Kemas kini 8 Disember 2026
 
 Penambahbaikan keselamatan telah dibuat pada portal. Penjaga boleh log masuk dan menyemak rekod serta resit seperti biasa.
