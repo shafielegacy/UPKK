@@ -243,7 +243,8 @@
    const rejected=items.filter(x=>x.status==='REJECTED 2027');
    const matches=items.filter(item=>(filter==='ALL'||item.status===filter)&&
      (!query||[item.murid,item.penjaga,item.applicationId].some(v=>String(v||'').toLocaleLowerCase('ms-MY').includes(query))));
-   $('native-admin-results').textContent=matches.length+' rekod dipaparkan · '+rejected.length+' ditolak';
+   const withdrawn=items.filter(x=>x.status==='TARIK DIRI 2027');
+   $('native-admin-results').textContent=matches.length+' rekod dipaparkan · '+rejected.length+' ditolak · '+withdrawn.length+' tarik diri';
    if(!matches.length){holder.append(el('p','Tiada permohonan untuk carian/penapis ini.'));return;}
    matches.forEach(item=>{
      const card=el('section',undefined,'clay');
@@ -281,6 +282,13 @@
          group.prepend(missing);
        }
        group.append(yes,no);card.append(group);
+     }
+     if(item.status==='APPROVED 2027'||item.status==='TARIK DIRI 2027'){
+       const wd=item.status==='TARIK DIRI 2027';
+       if(wd){card.style.background='#eceff1';card.style.borderColor='#9ca3af';card.style.opacity='0.9';title.style.color='#6b7280';}
+       const b=el('button',wd?'Batal Tarik Diri':'Tarik Diri','btn');b.type='button';
+       b.style.cssText='margin-top:10px;padding:8px 14px;font-size:12px;border-radius:10px;'+(wd?'background:#fff;color:#374151;border:1px solid #9ca3af':'background:#fff1f2;color:#b91c1c;border:1px solid #fca5a5');
+       b.onclick=()=>withdrawStudent(item,wd?'RESTORE':'WITHDRAW');card.append(b);
      }
      holder.append(card);
    });
@@ -726,7 +734,7 @@
    search.addEventListener('input',()=>{query=search.value.trim().toLocaleLowerCase('ms-MY');fillList();});
    const select=el('select',undefined,'form-inp');select.setAttribute('aria-label','Tapis status permohonan');
    [['ALL','Semua status'],['PENDING 2027','Menunggu Semakan'],
-     ['APPROVED 2027','Diluluskan'],['REJECTED 2027','Ditolak']].forEach(([value,label])=>{
+     ['APPROVED 2027','Diluluskan'],['REJECTED 2027','Ditolak'],['TARIK DIRI 2027','Tarik Diri']].forEach(([value,label])=>{
        const option=el('option',label);option.value=value;select.append(option);
      });
    select.addEventListener('change',()=>{filter=select.value;fillList();});
@@ -760,6 +768,28 @@
    if(!r.success){status(r.message||'Gagal memuatkan data.');return;}
    items=Array.isArray(r.items)?r.items:[];fillList();status('Senarai Native 2027 dikemas kini.');
    if(skipMonthly!==true)await refreshMonthly();
+ }
+ async function withdrawStudent(item,action){
+   if(busy||!token)return;
+   if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(item.applicationId||'')){status('Application ID tidak sah.');return;}
+   let reason='';
+   if(action==='WITHDRAW'){
+     reason=String(window.prompt('Sebab tarik diri '+(item.murid||'')+' (3–200 aksara), cth. "Dapat kelas 1-to-1":','')||'').trim();
+     if(reason.length<3)return;
+     if(!window.confirm('Tandakan '+(item.murid||'murid')+' sebagai TARIK DIRI 2027?\n\nKesan: ibu bapa tidak boleh log masuk sesi 2027, tiada bayaran bulanan dan tiada jemputan WhatsApp. Boleh dibatalkan semula.'))return;
+   }else if(!window.confirm('Pulihkan '+(item.murid||'murid')+' kepada APPROVED 2027?'))return;
+   const session=token;setBusy(true);status('Menyimpan...');
+   let r;
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
+   try{
+     const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesWithdraw2027',rpc:'adminSet',args:[session,item.applicationId,action,reason]}),mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok)throw new Error('x');
+     r=await response.json();
+   }catch(_){r={success:false,message:'Sambungan pentadbir tidak tersedia.'};}
+   finally{clearTimeout(timeout);}
+   if(token!==session)return;
+   setBusy(false);if(handleExpiredAdmin(r,session))return;
+   status(r.message||'Tindakan belum disahkan.');if(r.success)refresh();
  }
  async function decide(item,decision){
    if(busy||!token)return;

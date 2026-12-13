@@ -251,6 +251,7 @@ async function lookup(email,pin){
   if(!response.ok)return {status:'unavailable'};
   const result=await response.json();
   if(result?.success===false){
+   if(result.withdrawn===true&&typeof result.message==='string')return {status:'withdrawn',message:result.message.slice(0,400)};
    return {status:/^Terlalu banyak percubaan\b/i.test(String(result.message||'').trim())?'limited':'denied'};
   }
   if(result?.success!==true||result.role!=='parent'||String(result.session)!=='2027'||
@@ -678,6 +679,7 @@ async function tryNativeOnly(email,pin){
  const request=++requestId;
  const result=await lookup(email,pin);
  if(request!==requestId||S.user||!$('page-login')?.classList.contains('active'))return 'cancelled';
+ if(result.status==='withdrawn'){if(typeof showErr==='function')showErr('err-login',result.message);return 'cancelled';}
  if(result.status!=='verified')return result.status;
 
  try{sessionStorage.removeItem('upkk_session');localStorage.removeItem('upkk_session');}catch(_){}
