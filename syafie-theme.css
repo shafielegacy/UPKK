@@ -1,0 +1,102 @@
+/* Syafie Legacy | Sesi 2027 */
+:root{
+ --navy:#12254b;--sea:#007c77;--mint:#d8f8f2;--sun:#ffcf36;
+ --sky:#f5fafc;--line:#d6e6ec;--soft:0 6px 20px #102a5110;
+ --wave:linear-gradient(110deg,#d9faf4,#b9f0ed);
+ --action:linear-gradient(145deg,#008983,#00716d);
+ --rail:linear-gradient(165deg,#203965,#13264b 72%);
+ --g900:var(--navy);--g800:#174068;--g600:var(--sea);--g400:#11b7ac;
+ --g100:var(--mint);--g50:#f2fffc;--gd:var(--sun);--gd2:#905800;--gd3:#ffe792;--gd4:#fff8da;
+ --bg:var(--sky);--surf:white;--sd:#172b5019;--v2-green:var(--sea);--v2-ink:var(--navy)
+}
+html body{background:var(--sky)!important;color:var(--navy)}
+body :is(button,input,select,textarea,a):focus-visible{outline:3px solid #ce8b00!important;outline-offset:3px}
+#page-login,#page-dashboard,#page-admin:not(.adm-dark){background:var(--sky)!important;color:var(--navy)!important}
+#page-login{background:radial-gradient(ellipse at 10% 6%,#caf6f0,transparent 47%),radial-gradient(ellipse at 95% 95%,#fff1b8,transparent 43%),#f8fbff!important}
+#page-login::before,#page-login::after,#page-login .login-card::before{content:none!important}
+#page-login .login-head img,.upkk-header-logo,.v2-logo{box-shadow:0 0 0 5px white,0 8px 20px #13264b22!important}
+#page-login :is(.login-title,.form-lbl,.edaftar-ttl,.login-sub,#native-admin-otp h3),.v2-shell h2,.ed-form-intro h2,.ed-step-heading h2,.ed-step-heading h3{color:var(--navy)!important;text-shadow:none!important}
+#page-login :is(.form-lbl span,.login-foot,.app-version,.form-hint,.login-sub),.v2-muted,.ed-privacy-note,.ed-otp-note{color:#47607a!important;text-shadow:none}
+#page-login .login-card,.v2-card,main.card,main .card,.edaftar-step,body>header:not(.upkk-premium-header)+main,.modal-sh{
+ background:white!important;color:var(--navy)!important;border:1px solid var(--line)!important;box-shadow:var(--soft)!important;border-radius:21px!important
+}
+#page-login .lc-tabs,.v2-tabs,#page-admin nav[aria-label="Paparan Pengurusan Murid"]{background:#e2f4f5!important;border-color:#c5e9e8!important;padding:6px!important}
+#page-login .lc-tab,.v2-tab,#page-admin nav[aria-label="Paparan Pengurusan Murid"] button{background:transparent!important;color:var(--navy)!important;border:0!important;box-shadow:none!important;text-shadow:none!important}
+#page-login .lc-tab.active,.v2-tab.is-active,#page-admin nav[aria-label="Paparan Pengurusan Murid"] button[aria-pressed=true]{background:var(--navy)!important;color:white!important;border-radius:14px!important;box-shadow:0 3px 6px #11244823!important}
+#page-login :is(.form-inp,.form-inp:focus),body .form-inp,body .form-sel,.v2-shell :is(input,select,textarea),#page-admin .adm-body :is(.adm-sel,.adm-inp,.form-inp){
+ background:#fbfdff!important;color:var(--navy)!important;border:1.5px solid #b9d3df!important;border-radius:13px!important;box-shadow:none!important
+}
+#page-login .form-inp::placeholder,body .form-inp::placeholder{color:#586f84!important}
+#page-login :is(.btn-green,.btn-edaftar),#page-admin .btn-green,#page-dashboard .btn-green,body .modal-sh .btn-green,main .btn-green,.v2-shell :is(.v2-action,button[type=submit]):not(.v2-reject,.v2-outline),#page-admin #native-admin-refresh{
+ background:var(--action)!important;color:white!important;border:1px solid #006d67!important;border-radius:14px!important;text-shadow:none!important;box-shadow:0 3px 0 #005b58,0 6px 13px #007c771c!important;font-weight:700
+}
+body :is(.btn-green,.btn-edaftar,.v2-action):disabled{opacity:.55;cursor:not-allowed}
+#page-login #native-admin-switch,#page-login .edaftar-warn,.upkk-session-label,.adm-role-badge,.v2-kicker,.ed-step-number,.my-badge:not(.my-blm,.my-ok,.my-tgu,.my-na){
+ background:linear-gradient(110deg,#ffe881,var(--sun))!important;color:var(--navy)!important;border-color:#f5cf54!important;text-shadow:none!important
+}
+#page-admin .adm-hdr,#page-dashboard .dash-hdr,#page-admin .adm-tab-bar,#page-dashboard .parent-side-nav{background:var(--rail)!important;color:white!important;border-color:#314e76!important;box-shadow:none!important}
+#page-admin .adm-hdr :is(.hdr-title,.hdr-name,.hdr-greet,.adm-version),#page-dashboard .dash-hdr :is(.hdr-title,.hdr-name,.hdr-greet){color:white!important;text-shadow:none}
+#page-admin #native-admin-menu .upkk-admin-menu-btn,#page-dashboard .parent-side-nav button{
+ background:transparent!important;color:#fff!important;border:0!important;border-radius:13px!important;box-shadow:none!important;gap:9px;line-height:1.45
+}
+#page-admin #native-admin-menu .upkk-admin-menu-btn:is(.active,:hover),#page-dashboard .parent-side-nav button:is(.side-current,:hover),#page-admin .adm-tab.active{
+ background:var(--action)!important;color:white!important;box-shadow:inset 0 1px 0 #ffffff35,0 3px 8px #051a3833!important
+}
+#page-admin #native-admin-session-select{background:white!important;color:var(--navy)!important;border:1px solid #b6ebea!important}
+#page-admin:not(.adm-dark) :is(.upkk-admin-view-title,.adm-sec-ttl,.adm-stat-val,.adm-bc-m,.adm-bc-val,.adm-murid-nama,.upkk-admin-2027-tile strong),#page-dashboard :is(.sec-ttl,.sum-val,.act-lbl),.modal-sh :is(.modal-ttl,.form-lbl){color:var(--navy)!important;text-shadow:none!important}
+#page-admin .upkk-admin-view-title{border-left-color:var(--sun)!important;font-weight:800;letter-spacing:-.025em}
+#page-admin:not(.adm-dark) :is(.clay,.adm-bc,.adm-stat,.adm-chart-wrap,.adm-murid-item,.upkk-admin-payment-row,.adm-action-panel),#page-dashboard :is(.sum-pill,.act-btn,.yc:not(.tgu,.blm,.ok,.na)){
+ background:white!important;border:1px solid var(--line)!important;border-radius:17px!important;box-shadow:var(--soft)!important;color:var(--navy)!important
+}
+#page-admin:not(.adm-dark) .upkk-admin-view h3,#page-dashboard .sec-ttl,.ed-step-header,body>header:not(.upkk-premium-header)+main h2{
+ background:var(--wave)!important;color:var(--navy)!important;border-radius:13px!important;padding:12px 16px!important;text-shadow:none!important
+}
+#page-admin:not(.adm-dark) .upkk-admin-view h3:first-of-type,#page-admin:not(.adm-dark) .upkk-admin-note,#page-dashboard .act-btn.gold,.fees{background:linear-gradient(110deg,#fff7d1,#ffe88e)!important;color:var(--navy)!important;border-color:#fae795!important}
+#page-admin:not(.adm-dark) :is(.adm-bc-lbl,.adm-stat-lbl,.upkk-admin-2027-tile span,.upkk-admin-2027-month-extra-row),#page-dashboard :is(.sum-lbl,.act-desc){color:#425c76!important}
+#page-admin .adm-progress-bar,#page-admin .upkk-admin-2027-registration{background:linear-gradient(90deg,#00b9b1,#008781)!important}
+#page-admin .upkk-admin-2027-monthly{background:var(--sun)!important}
+#page-admin .adm-bc-pct{color:var(--navy)!important;background:#ffeb9e!important}
+#page-dashboard .stu-card{background:var(--rail)!important;color:white!important;border-color:#244474!important}
+#page-dashboard .stu-card :is(.stu-name,.stu-sub,.stu-lbl,.stu-date){color:white!important}
+#page-dashboard .anak-pill.active,#page-dashboard .act-btn.gre,.ed-google-verified,.ed-final-note,.ed-success-note,.ed-email-guidance{background:var(--wave)!important;color:var(--navy)!important;border-color:#90dcd8!important}
+#page-admin.adm-dark{--bg:#0b1830;--surf:#182e50;--g900:#eef8ff;--g800:#ceebff;--g600:#70e8dd;background:var(--bg)!important;color:#f4f9ff!important}
+#page-admin.adm-dark :is(.adm-bc,.clay,.adm-stat,.upkk-admin-payment-row,.adm-chart-wrap,.adm-body,.upkk-admin-view){background:var(--surf)!important;color:white!important;border-color:#385979!important}
+#page-admin.adm-dark :is(.upkk-admin-view-title,.adm-sec-ttl,.adm-stat-val,.adm-bc-val,.adm-bc-m,.upkk-admin-2027-tile strong){color:#ffdf73!important}
+#page-admin.adm-dark .upkk-admin-note{background:#dcfaf6!important;color:var(--navy)!important}
+body>header,.upkk-premium-header,.v2-header{background:white!important;color:var(--navy)!important;border-bottom:4px solid var(--sun)!important;box-shadow:var(--soft)!important}
+.upkk-premium-header :is(h1,p,.ed-ui-version),body>header :is(h1,small),.v2-header>p:last-of-type,.v2-header h1{color:var(--navy)!important;text-shadow:none!important}
+.v2-header{padding:22px 12px;border-radius:20px;margin-bottom:16px}
+.v2-kicker{display:inline-block;padding:4px 12px;border-radius:18px}
+.ed-step-heading :is(p,span,h2,h3),.ed-step-heading,.ed-step-content .form-lbl,.ed-success-view h2{color:var(--navy)!important}
+.ed-step-number{border-radius:50%!important}
+body>footer a,main a:not([class]){color:#006b71}
+@media(max-width:600px){
+ #page-admin #native-admin-menu .upkk-admin-menu-btn{font-size:12px;padding:10px 12px}
+ #page-admin .upkk-admin-view-title{font-size:clamp(20px,5.8vw,26px)}
+ #page-login .login-card{border-radius:18px!important}
+}
+
+#page-admin #native-admin-menu button[data-admin-menu]:not([data-admin-menu="whatsapp"])::before{
+ content:"";flex:0 0 18px;width:18px;height:18px;background:currentColor;
+ -webkit-mask:var(--menu-icon) center/contain no-repeat;mask:var(--menu-icon) center/contain no-repeat
+}
+#page-admin.adm-dark .upkk-admin-2027-tile span,#page-admin.adm-dark .adm-bc-lbl{color:#d9ecfc!important}
+#page-login #native-admin-otp{color:var(--navy)}
+#page-login .login-foot a,#page-login .form-lbl span{color:#395572!important}
+#page-dashboard .upkk-mosque-banner{border-color:#c6e1e6!important;box-shadow:var(--soft)!important}
+#page-dashboard .act-btn.gre .act-desc,#page-dashboard .act-btn.gold .act-desc{color:#243e54!important}
+#page-dashboard .act-btn .act-lbl{color:var(--navy)!important}
+#page-admin:not(.adm-dark) .upkk-admin-2027-tile{border-top:4px solid #0db3ab!important}
+#page-admin:not(.adm-dark) .upkk-admin-2027-tile:first-child{border-top-color:var(--sun)!important}
+#page-admin #native-admin-wablast{background:#e1f8f5!important;border-color:#00a39b!important}
+#page-admin #native-admin-wablast button{background:var(--sea)!important;color:white!important}
+#page-admin .adm-hdr::before,#page-dashboard .dash-hdr::before{background:none!important}
+#page-admin .adm-role-badge{border-radius:20px}
+#page-login .login-card .lc-pane{background:white}
+#page-login .lc-tab.active{background:var(--action)!important}
+[data-admin-menu="dashboard"]{--menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M3%2010%2012%203%2021%2010V21H15V14H9V21H3Z%22%2F%3E%3C%2Fsvg%3E")}
+[data-admin-menu="status"]{--menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M4%205H20V21H4Z%20M4%2010H20%20M8%203V7%20M16%203V7%20M8%2015L11%2018%2016%2013%22%2F%3E%3C%2Fsvg%3E")}
+[data-admin-menu="kutipan"]{--menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M3%2021H21%20M6%2017V11%20M12%2017V4%20M18%2017V8%22%2F%3E%3C%2Fsvg%3E")}
+[data-admin-menu="murid"]{--menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M2%209L12%204%2022%209%2012%2014Z%20M6%2011V17Q12%2022%2018%2017V11%20M22%209V16%22%2F%3E%3C%2Fsvg%3E")}
+[data-admin-menu="bayaran"]{--menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M5%203H19V21L15%2019%2012%2021%209%2019%205%2021Z%20M9%208H15%20M9%2012H15%20M9%2016H12%22%2F%3E%3C%2Fsvg%3E")}
+[data-admin-menu="duplikat"]{--menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M16%2010A6%206%200%201%201%204%2010A6%206%200%201%201%2016%2010%20M15%2015L21%2021%20M7%2010H13%22%2F%3E%3C%2Fsvg%3E")}

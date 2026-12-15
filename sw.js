@@ -1,5 +1,5 @@
-const CACHE_NAME = 'upkk-v2-static-20261208-parent-session';
-const urlsToCache = ["./","./index.html","./parent-existing-2027-config.js","./parent-existing-2027.js","./assets/branding/portal-logo.png","./manifest.json","./icons/icon-72.png","./icons/icon-96.png","./icons/icon-128.png","./icons/icon-144.png","./icons/icon-152.png","./icons/icon-192.png","./icons/icon-192-maskable.png","./icons/icon-384.png","./icons/icon-512.png","./icons/icon-512-maskable.png"];
+const CACHE_NAME = 'upkk-v2-static-20261215-syafie';
+const urlsToCache = ["./","./index.html","./syafie-theme.css","./parent-existing-2027-config.js","./parent-existing-2027.js","./assets/branding/portal-logo.png","./manifest.json","./icons/icon-72.png","./icons/icon-96.png","./icons/icon-128.png","./icons/icon-144.png","./icons/icon-152.png","./icons/icon-192.png","./icons/icon-192-maskable.png","./icons/icon-384.png","./icons/icon-512.png","./icons/icon-512-maskable.png"];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
