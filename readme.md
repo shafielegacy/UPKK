@@ -23,6 +23,13 @@ Pentadbir kini boleh membuka **Pengurusan Murid → Senarai Murid** bagi sesi 20
 3. Cari nama murid jika perlu.
 4. Semak jumlah dan tekan **Jana PDF** untuk memuat turun senarai yang dipaparkan pada satu halaman A4.
 
+### Tema portal dan status WhatsApp
+
+- Tema navy, turquoise, kuning dan putih digunakan pada halaman log masuk, dashboard penjaga dan pentadbir, eDaftar, portal V2 serta dasar privasi.
+- Menu **Scan Duplikat MyKid** disembunyikan dalam sesi pentadbir 2027.
+- Dalam **Jemputan WhatsApp**, jumlah dalam barisan dipaparkan berasingan daripada jumlah yang sudah dihantar. Paparan membezakan status Dihantar, Sampai dan Dibaca berdasarkan laporan Fonnte yang diterima UPKK.
+- Status disemak secara automatik setiap 60 saat semasa tab Jemputan WhatsApp aktif. Pentadbir juga boleh tekan **Muat Status Jemputan** dan rujuk cap masa semakan terakhir dalam waktu Malaysia.
+
 ## Kemas kini 13 Disember 2026
 
 - **Program Rujukan "Ajak Kawan, Yuran Percuma"** (13–31 Disember 2026): setiap ibu bapa berdaftar mempunyai **REFF ID** yang dipaparkan di bawah nama penjaga selepas log masuk. Kawan yang mendaftar sebagai pelajar baharu boleh memasukkan kod ini dalam eDaftar. Setiap rujukan yang diluluskan memberi satu bulan yuran percuma kepada perujuk, tertakluk kepada syarat program.
