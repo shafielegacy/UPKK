@@ -48,7 +48,7 @@
    if(which==='otp'&&googleEnabled)void prepareAdminGoogle();
    if(which==='parent'){
      googlePending=null;
-     ticket='';token='';email='';items=[];legacyData=null;legacyLoaded=false;
+     ticket='';token='';email='';items=[];roster2027?.reset();legacyData=null;legacyLoaded=false;
      monthlyReady=false;monthlyEntries=[];monthlyRequest=null;monthlyDecision=null;activeYear='2026';activeMenu='dashboard';
      renderMonthlyPayments();monthlyMessage('');updateMonthlyControls();
      dashboardRequest=null;
@@ -109,6 +109,7 @@
    if(navRefresh)put('2027','murid',navRefresh);
    if(results)put('2027','murid',results);
    if(listing)put('2027','murid',listing);
+   roster2027=buildRoster2027(nativeSearch,navRefresh,results,listing);
    // Monthly eBayar listing and approval buttons stay unchanged.
    put('2027','bayaran',monthly);
    // Program Rujukan 2027 dipaparkan bawah Senarai Bayaran.
@@ -238,7 +239,72 @@
    switchView('otp');
    if(typeof window.showPage==='function')window.showPage('page-login');
  };
+ function buildRoster2027(controls,refreshButton,result,listing){
+   const nav=el('nav'),panel=el('section'),filters=el('div');
+   nav.setAttribute('aria-label','Paparan Pengurusan Murid');
+   nav.style.cssText='display:flex;gap:5px;background:#e3eee8;padding:5px;border-radius:16px;margin:14px 0';
+   const applications=el('button','Permohonan'),roster=el('button','Senarai Murid');
+   nav.append(applications,roster);
+   panel.hidden=true;
+   filters.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px';
+   function selector(label,options){
+     const node=el('select',undefined,'form-inp');
+     node.setAttribute('aria-label',label);
+     options.forEach(([value,text])=>{
+       const opt=el('option',text);opt.value=value;node.append(opt);
+     });
+     node.onchange=render;
+     return node;
+   }
+   const year=selector('Tahun murid',[['','Semua tahun'],['3','Tahun 3'],['4','Tahun 4'],['5','Tahun 5']]);
+   const mode=selector('Mod kelas',[['','Semua mod'],['FIZIKAL','Fizikal'],['ONLINE','Online']]);
+   const search=el('input',undefined,'form-inp');
+   search.type='search';search.placeholder='Cari nama murid';search.setAttribute('aria-label',search.placeholder);
+   search.style.gridColumn='1 / -1';search.oninput=render;
+   filters.append(year,mode,search);
+   const count=el('p',undefined,'upkk-admin-note'),list=el('ol');
+   count.setAttribute('role','status');
+   list.style.cssText='padding:0;list-style:none;margin:0';
+   panel.append(filters,count,list);
+   function render(){
+     list.replaceChildren();
+     if(panel.hidden)return;
+     const q=search.value.trim().toLowerCase();
+     const approved=items.filter(x=>x.status==='APPROVED 2027');
+     const rows=approved.filter(x=>(!year.value||x.tahun===year.value)&&
+       (!mode.value||x.modKelas===mode.value)&&String(x.murid||'').toLowerCase().includes(q))
+       .sort((a,b)=>String(a.murid).localeCompare(String(b.murid),'ms',{sensitivity:'base'}));
+     count.textContent=rows.length+' daripada '+approved.length+' murid diluluskan'+(rows.length?'':' · Tiada padanan');
+     rows.forEach((x,i)=>{
+       const row=el('li'),name=el('strong',(i+1)+'. '+(x.murid||'Nama belum diisi'));
+       row.style.cssText='display:grid;gap:5px;padding:14px 4px;border-bottom:1px solid #bed5c8;overflow-wrap:anywhere;font-size:14px';
+       const label=x.modKelas==='ONLINE'?'Online':x.modKelas==='FIZIKAL'?'Fizikal':'Mod belum dikenal pasti';
+       row.append(name,el('span',(x.tahun?'Tahun '+x.tahun:'Tahun belum dikenal pasti')+' · '+label,'upkk-admin-note'));
+       list.append(row);
+     });
+   }
+   function show(open){
+     panel.hidden=!open;
+     controls.style.display=open?'none':'grid';
+     result.hidden=listing.hidden=open;
+     [applications,roster].forEach(btn=>{
+       const active=btn===(open?roster:applications);
+       btn.type='button';btn.setAttribute('aria-pressed',String(active));
+       btn.style.cssText='flex:1;padding:12px 4px;font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:12px;cursor:pointer;'+
+         (active?'background:#10543f;color:white;box-shadow:0 3px 7px #123c3026':'background:transparent;color:#184633');
+     });
+     render();
+   }
+   applications.onclick=()=>show(false);
+   roster.onclick=()=>show(true);
+   controls.before(nav);
+   refreshButton.after(panel);
+   show(false);
+   return {render,reset(){year.value=mode.value=search.value='';count.textContent='';show(false);}};
+ }
+ let roster2027;
  function fillList(){
+   roster2027?.render();
    const holder=$('native-admin-list');holder.replaceChildren();
    const rejected=items.filter(x=>x.status==='REJECTED 2027');
    const matches=items.filter(item=>(filter==='ALL'||item.status===filter)&&
