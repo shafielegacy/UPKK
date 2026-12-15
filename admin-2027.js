@@ -239,6 +239,84 @@
    switchView('otp');
    if(typeof window.showPage==='function')window.showPage('page-login');
  };
+ // One A4 page. Render locally so names never leave the admin browser.
+ function rosterPdf2027(rows,subtitle,date){
+   const canvas=document.createElement('canvas');
+   canvas.width=2380;canvas.height=3368;
+   const ctx=canvas.getContext('2d');
+   ctx.scale(4,4);
+   const green='#10543f',ink='#162e29';
+   function box(x,y,width,height,color){
+     ctx.fillStyle=color;ctx.fillRect(x,y,width,height);
+   }
+   function label(value,x,y,size,width,color=ink,bold=false){
+     ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';
+     ctx.fillStyle=color;ctx.fillText(String(value),x,y,width);
+   }
+   box(0,0,595,842,'#fff');
+   box(24,24,4,36,'#c19642');
+   label('KAFA & UPKK SYAFIE LEGACY    /    SESI 2027',36,34,9,380,green,true);
+   label('Senarai murid',35,57,21,360,ink,true);
+   label(rows.length+' murid',477,52,15,92,green,true);
+   label(subtitle,24,78,10,547,green,true);
+   const cols=rows.length>40?2:1;
+   const per=Math.ceil(rows.length/cols);
+   const width=cols===1?547:266;
+   const step=Math.min(29,688/per);
+   const size=cols===1?10.5:Math.min(8.5,step*.48);
+   const nameWidth=width-(cols===1?122:72);
+   for(let c=0;c<cols;c++){
+     const left=24+c*(width+15);
+     box(left,90,width,18,green);
+     label('Bil.',left+4,102,8,14,'white',true);
+     label('Nama murid',left+22,102,8,nameWidth,'white',true);
+     label('Tahun / Mod',left+width-(cols===1?91:46),102,7.3,43,'white',true);
+   }
+   rows.forEach((r,i)=>{
+     const left=24+Math.floor(i/per)*(width+15),y=108+i%per*step;
+     if(i%2===0)box(left,y,width,step,'#edf5f1');
+     const mid=y+step/2+size*.33;
+     label(i+1,left+4,mid,size,16,green,true);
+     const name=String(r.murid||'Nama belum diisi').trim();
+     ctx.font=size+'px Arial, sans-serif';
+     if(ctx.measureText(name).width>nameWidth && name.includes(' ')){
+       const split=Array.from(name.matchAll(/ /g),m=>m.index)
+         .reduce((a,b)=>Math.abs(a-name.length/2)<Math.abs(b-name.length/2)?a:b);
+       const small=Math.min(size,step*.44);
+       label(name.slice(0,split),left+22,mid-step*.25,small,nameWidth);
+       label(name.slice(split+1),left+22,mid+step*.22,small,nameWidth);
+     }else label(name,left+22,mid,size,nameWidth);
+     const mode=r.modKelas==='ONLINE'?'Online':r.modKelas==='FIZIKAL'?'Fizikal':'–';
+     label((r.tahun||'–')+' / '+mode,left+width-(cols===1?91:46),mid,size,43,green,true);
+   });
+   box(24,804,547,1,'#a5bdb4');
+   label('Kegunaan dalaman sahaja   •   Murid diluluskan',24,818,8,335,green);
+   label(date,442,818,8,85,green);
+   label('1 / 1',548,818,8,23,green,true);
+
+   // PDF offsets refer to bytes, including the binary JPEG stream.
+   const jpeg=Uint8Array.from(atob(canvas.toDataURL('image/jpeg',.96).split(',')[1]),c=>c.charCodeAt(0));
+   const chunks=[],offsets=[];
+   let length=0;
+   function add(part){chunks.push(part);length+=typeof part==='string'?part.length:part.byteLength;}
+   function object(id,body){
+     offsets.push(length);add(id+' 0 obj\n'+body+'\nendobj\n');
+   }
+   add('%PDF-1.4\n');
+   object(1,'<< /Type /Catalog /Pages 2 0 R >>');
+   object(2,'<< /Type /Pages /Count 1 /Kids [3 0 R] >>');
+   object(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Roster 4 0 R >> >> /Contents 5 0 R >>');
+   offsets.push(length);
+   add('4 0 obj\n<< /Type /XObject /Subtype /Image /Width 2380 /Height 3368 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n');
+   add(jpeg);add('\nendstream\nendobj\n');
+   const draw='q 595 0 0 842 0 0 cm /Roster Do Q\n';
+   object(5,'<< /Length '+draw.length+' >>\nstream\n'+draw+'endstream');
+   const start=length;
+   add('xref\n0 6\n0000000000 65535 f \n');
+   offsets.forEach(n=>add(String(n).padStart(10,'0')+' 00000 n \n'));
+   add('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
+   return new Blob(chunks,{type:'application/pdf'});
+ }
  function buildRoster2027(controls,refreshButton,result,listing){
    const nav=el('nav'),panel=el('section'),filters=el('div');
    nav.setAttribute('aria-label','Paparan Pengurusan Murid');
@@ -265,15 +343,34 @@
    const count=el('p',undefined,'upkk-admin-note'),list=el('ol');
    count.setAttribute('role','status');
    list.style.cssText='padding:0;list-style:none;margin:0';
-   panel.append(filters,count,list);
+   const pdf=el('button','Jana PDF · 1 helai A4','btn btn-green');
+   pdf.type='button';pdf.style.cssText='width:100%;margin:10px 0';
+   panel.append(filters,count,pdf,list);
    function render(){
      list.replaceChildren();
+     pdf.onclick=null;pdf.disabled=true;
      if(panel.hidden)return;
      const q=search.value.trim().toLowerCase();
      const approved=items.filter(x=>x.status==='APPROVED 2027');
      const rows=approved.filter(x=>(!year.value||x.tahun===year.value)&&
        (!mode.value||x.modKelas===mode.value)&&String(x.murid||'').toLowerCase().includes(q))
        .sort((a,b)=>String(a.murid).localeCompare(String(b.murid),'ms',{sensitivity:'base'}));
+     if(rows.length){
+       pdf.disabled=false;
+       pdf.onclick=()=>{
+         if(!token||panel.hidden)return;
+         const title=[year.selectedOptions[0].textContent,mode.selectedOptions[0].textContent];
+         if(q)title.push('Carian: '+search.value.trim());
+         const date=new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Kuala_Lumpur'});
+         try{
+           const link=el('a');
+           link.download='UPKK-2027-'+(year.value?'Tahun'+year.value:'SemuaTahun')+'-'+(mode.value||'SemuaMod')+'.pdf';
+           link.href=URL.createObjectURL(rosterPdf2027(rows,title.join('   •   '),date));
+           document.body.append(link);link.click();link.remove();
+           setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+         }catch(e){window.alert('PDF tidak dapat dijana. Cuba semula.');}
+       };
+     }
      count.textContent=rows.length+' daripada '+approved.length+' murid diluluskan'+(rows.length?'':' · Tiada padanan');
      rows.forEach((x,i)=>{
        const row=el('li'),name=el('strong',(i+1)+'. '+(x.murid||'Nama belum diisi'));
