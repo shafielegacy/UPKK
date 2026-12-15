@@ -168,12 +168,17 @@
  }
  function selectMenu(name){
    if(!token||!adminPanes)return;
-   activeMenu=navItems.some(([key])=>key===name)?name:'dashboard';
+   activeMenu=navItems.some(([key])=>key===name)&&!(activeYear==='2027'&&name==='duplikat')?name:'dashboard';
    for(const [key,panel] of Object.entries(adminPanes)){
      const visible=key===activeYear+'-'+activeMenu;
      panel.hidden=!visible;panel.style.display=visible?'block':'none';
    }
    for(const button of $('native-admin-menu')?.querySelectorAll('button')||[]){
+     if(button.dataset.adminMenu==='duplikat'){
+       button.hidden=activeYear==='2027';
+       if(button.hidden)button.style.setProperty('display','none','important');
+       else button.style.removeProperty('display');
+     }
      const selected=button.dataset.adminMenu===activeMenu;
      button.classList.toggle('active',selected);
      if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
@@ -746,27 +751,35 @@
    return box;
  }
  let waPending=0;
- async function loadWaBlast(){
+ function pollWaStatus(){
+   if(token&&activeYear==='2027'&&activeMenu==='whatsapp'&&!document.hidden&&!waBusy&&
+      $('native-admin-wablast')?.getClientRects().length)void loadWaBlast(true);
+ }
+ setInterval(pollWaStatus,60000);
+ document.addEventListener('visibilitychange',pollWaStatus);
+ async function loadWaBlast(auto=false){
    if(!token||waBusy)return;
-   const session=token;waBusy=true;waMsg('Memuatkan...');
-   const r=await waRpc('adminGet',[session]);
+   const session=token;waBusy=true;
+   if(auto!==true)waMsg('Memuatkan...');
+   const r=await waRpc(auto===true?'adminStatus':'adminGet',[session]);
    waBusy=false;
    if(token!==session||handleExpiredAdmin(r,session))return;
-   if(!r?.success){waMsg(r?.message||'Status jemputan tidak dapat dimuatkan.');return;}
+   if(!r?.success){waMsg('Semakan gagal. Status yang dipaparkan mungkin lama.');return;}
    waPending=r.pending;
-   $('native-admin-wablast-summary').textContent='Sudah dihantar: '+r.sent+' · Belum: '+r.pending+' · Jumlah: '+r.total+(r.invalid?' · No. telefon tidak sah: '+r.invalid:'');
-   waMsg(r.tokenSet?'':'Token Fonnte belum ditetapkan.');
+   const checked=new Date().toLocaleTimeString('ms-MY',{timeZone:'Asia/Kuala_Lumpur',hour12:false});
+   waMsg((r.tokenSet?'':'Token Fonnte belum ditetapkan. ')+'Log UPKK disemak pada '+checked+' MYT · Automatik setiap 60 saat semasa paparan aktif. Status bergantung pada laporan Fonnte.');
    const list=$('native-admin-wablast-list');list.replaceChildren();
    const waKind=it=>{if(!it.sent)return 0;const t=String(it.sentAt||'');return /DALAM BARISAN/.test(t)?1:/GAGAL/.test(t)?0:/DIHANTAR/.test(t)?2:/SAMPAI/.test(t)?3:/DIBACA/.test(t)?4:1;};
    const waStyle=[['BELUM / GAGAL','#fde2e2','#dc2626','#991b1b'],['DALAM BARISAN','#fff1d6','#f59e0b','#92400e'],['DIHANTAR','#eef9e0','#84cc16','#3f6212'],['SAMPAI','#d9f7e3','#22c55e','#166534'],['DIBACA','#cfe9ff','#2563eb','#1e3a8a']];
    const items=r.items.slice().sort((a,b)=>waKind(a)-waKind(b));
    const counts=[0,0,0,0,0];for(const it of items)counts[waKind(it)]++;
+   $('native-admin-wablast-summary').textContent='Jumlah: '+r.total+' · Dihantar termasuk sampai dan dibaca: '+(counts[2]+counts[3]+counts[4])+' · Dalam barisan: '+counts[1]+' · Belum / gagal: '+counts[0]+(r.invalid?' · No. telefon tidak sah: '+r.invalid:'');
    const legend=el('div');legend.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:8px 0';
    waStyle.forEach(([lab,bg,bd,fg],k)=>{const b=el('span',lab+': '+counts[k]);b.style.cssText='padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:'+bg+';border:1px solid '+bd+';color:'+fg;legend.append(b);});
    list.append(legend);
    for(const it of items){
      const [,bg,bd,fg]=waStyle[waKind(it)];
-     const line=el('div',(it.sent?'':'• ')+it.name+' · '+it.phone+(it.sent?' · dihantar '+it.sentAt:' · BELUM DIHANTAR'));
+     const line=el('div',(it.sent?'':'• ')+it.name+' · '+it.phone+(it.sent?' · Direkodkan '+it.sentAt:' · BELUM DIHANTAR'));
      line.style.cssText='font-size:12px;padding:6px 10px;margin:3px 0;border-radius:8px;border-left:6px solid '+bd+';background:'+bg+';color:'+fg+';font-weight:'+(waKind(it)<2?'700':'500');
      list.append(line);
    }
