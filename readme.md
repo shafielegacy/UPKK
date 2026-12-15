@@ -14,6 +14,15 @@ Platform digital untuk memudahkan urusan pendaftaran murid, pembayaran yuran dan
 | eBayar | Penghantaran bukti pembayaran yuran |
 | eSemak | Semakan status pendaftaran dan pembayaran |
 
+## Kemas kini 15 Disember 2026
+
+Pentadbir kini boleh membuka **Pengurusan Murid → Senarai Murid** bagi sesi 2027 untuk menyemak murid yang diluluskan.
+
+1. Pilih Tahun 3, 4, 5 atau semua tahun.
+2. Pilih Fizikal, Online atau semua mod.
+3. Cari nama murid jika perlu.
+4. Semak jumlah dan tekan **Jana PDF** untuk memuat turun senarai yang dipaparkan pada satu halaman A4.
+
 ## Kemas kini 13 Disember 2026
 
 - **Program Rujukan "Ajak Kawan, Yuran Percuma"** (13–31 Disember 2026): setiap ibu bapa berdaftar mempunyai **REFF ID** yang dipaparkan di bawah nama penjaga selepas log masuk. Kawan yang mendaftar sebagai pelajar baharu boleh memasukkan kod ini dalam eDaftar. Setiap rujukan yang diluluskan memberi satu bulan yuran percuma kepada perujuk, tertakluk kepada syarat program.
