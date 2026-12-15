@@ -338,13 +338,30 @@
    const mode=selector('Mod kelas',[['','Semua mod'],['FIZIKAL','Fizikal'],['ONLINE','Online']]);
    const search=el('input',undefined,'form-inp');
    search.type='search';search.placeholder='Cari nama murid';search.setAttribute('aria-label',search.placeholder);
-   search.style.gridColumn='1 / -1';search.oninput=render;
-   filters.append(year,mode,search);
+   search.oninput=render;
+   function stepBadge(number){
+     const badge=el('span',String(number));
+     badge.style.cssText='display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#f6dc97;color:#163d30;font-size:13px;font-weight:800;flex:none;box-shadow:0 2px 4px #102c2226';
+     return badge;
+   }
+   function stepField(number,title,control){
+     const field=el('label'),caption=el('span');
+     field.style.cssText='display:grid;gap:6px;min-width:0;margin:0';
+     caption.style.cssText='display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;line-height:1.3';
+     caption.append(stepBadge(number),title);
+     field.append(caption,control);
+     return field;
+   }
+   filters.style.marginTop='16px';
+   const nameField=stepField(3,'Cari nama (pilihan)',search);
+   nameField.style.gridColumn='1 / -1';
+   filters.append(stepField(1,'Pilih tahun',year),stepField(2,'Pilih mod',mode),nameField);
    const count=el('p',undefined,'upkk-admin-note'),list=el('ol');
    count.setAttribute('role','status');
    list.style.cssText='padding:0;list-style:none;margin:0';
-   const pdf=el('button','Jana PDF · 1 helai A4','btn btn-green');
-   pdf.type='button';pdf.style.cssText='width:100%;margin:10px 0';
+   const pdf=el('button',undefined,'btn btn-green');
+   pdf.append(stepBadge(4),' Jana PDF · 1 helai A4');
+   pdf.type='button';pdf.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0';
    panel.append(filters,count,pdf,list);
    function render(){
      list.replaceChildren();
