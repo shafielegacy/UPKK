@@ -374,9 +374,8 @@
      count.textContent=rows.length+' daripada '+approved.length+' murid diluluskan'+(rows.length?'':' · Tiada padanan');
      rows.forEach((x,i)=>{
        const row=el('li'),name=el('strong',(i+1)+'. '+(x.murid||'Nama belum diisi'));
-       row.style.cssText='display:grid;gap:5px;padding:14px 4px;border-bottom:1px solid #bed5c8;overflow-wrap:anywhere;font-size:14px';
-       const label=x.modKelas==='ONLINE'?'Online':x.modKelas==='FIZIKAL'?'Fizikal':'Mod belum dikenal pasti';
-       row.append(name,el('span',(x.tahun?'Tahun '+x.tahun:'Tahun belum dikenal pasti')+' · '+label,'upkk-admin-note'));
+       row.style.cssText='padding:10px 4px;border-bottom:1px solid #bed5c8;overflow-wrap:anywhere;font-size:14px';
+       row.append(name);
        list.append(row);
      });
    }
