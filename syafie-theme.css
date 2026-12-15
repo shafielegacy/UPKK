@@ -100,3 +100,52 @@ body>footer a,main a:not([class]){color:#006b71}
 [data-admin-menu="murid"]{--menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M2%209L12%204%2022%209%2012%2014Z%20M6%2011V17Q12%2022%2018%2017V11%20M22%209V16%22%2F%3E%3C%2Fsvg%3E")}
 [data-admin-menu="bayaran"]{--menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M5%203H19V21L15%2019%2012%2021%209%2019%205%2021Z%20M9%208H15%20M9%2012H15%20M9%2016H12%22%2F%3E%3C%2Fsvg%3E")}
 [data-admin-menu="duplikat"]{--menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M16%2010A6%206%200%201%201%204%2010A6%206%200%201%201%2016%2010%20M15%2015L21%2021%20M7%2010H13%22%2F%3E%3C%2Fsvg%3E")}
+
+/* 3D Clay Dashboard */
+:root{
+  --sky:#f3f0e7;
+  --line:#e4dfd2;
+  --soft:0 6px 12px #574c3226,inset 0 2px 2px #fff,
+    inset 0 -3px 6px #c9bd9f30;
+  --wave:linear-gradient(150deg,#e4f9f2,#c3e8e4);
+  --action:linear-gradient(155deg,#008981,#006961);
+  --rail:linear-gradient(155deg,#2e588e,#193a69 65%,#142d54);
+  --clay-teal:0 4px 0 #005751,0 8px 13px #183a6026,
+    inset 0 2px 2px #ffffff50,inset 0 -3px 6px #003b393c;
+  --clay-yellow:0 3px 0 #b9841f,0 6px 9px #191b3729,
+    inset 0 2px 3px #fff6bd;
+}
+#page-login{
+  background:radial-gradient(ellipse at 8% 0%,#deeaf6,transparent 52%),
+    radial-gradient(ellipse at 96% 100%,#fde7aa,transparent 51%),var(--sky)!important
+}
+#page-login .login-card,#page-admin:not(.adm-dark) :is(.clay,.adm-bc,.adm-stat,.adm-chart-wrap,.adm-murid-item,.upkk-admin-payment-row,.adm-action-panel),
+#page-dashboard :is(.sum-pill,.act-btn,.yc:not(.tgu,.blm,.ok,.na)),.v2-card,.edaftar-step,main.card,main .card,.modal-sh{
+  box-shadow:var(--soft)!important
+}
+#page-admin:not(.adm-dark) .upkk-admin-2027-tile{
+  --clay-card:#e5eefb;
+  background:var(--clay-card)!important;
+  border:1px solid #ffffffb3!important;
+  box-shadow:0 5px 10px #35496c23,inset 0 3px 4px #ffffffb0,
+    inset 0 -4px 7px #545d7617!important
+}
+#page-admin:not(.adm-dark) .upkk-admin-2027-tile:first-child{border-top-color:#fff!important}
+#page-admin:not(.adm-dark) .upkk-admin-2027-tile:nth-child(4n+2){--clay-card:#e1efdd}
+#page-admin:not(.adm-dark) .upkk-admin-2027-tile:nth-child(4n+3){--clay-card:#fff0cc}
+#page-admin:not(.adm-dark) .upkk-admin-2027-tile:nth-child(4n){--clay-card:#eee5f6}
+#page-admin #native-admin-menu .upkk-admin-menu-btn.active,
+#page-dashboard .parent-side-nav button.side-current{
+  background:linear-gradient(155deg,#ffe68e,#f4c348)!important;
+  color:var(--navy)!important;
+  box-shadow:var(--clay-yellow)!important
+}
+#page-login :is(.btn-green,.btn-edaftar),#page-admin .btn-green,#page-dashboard .btn-green,
+body .modal-sh .btn-green,main .btn-green,
+.v2-shell :is(.v2-action,button[type=submit]):not(.v2-reject,.v2-outline),
+#page-admin #native-admin-refresh,#page-admin #native-admin-wablast button{
+  box-shadow:var(--clay-teal)!important
+}
+#page-login .login-head img,.upkk-header-logo,.v2-logo{
+  box-shadow:0 0 0 4px #fff9eb,0 6px 0 4px #dfd6be,0 12px 22px #1734522c!important
+}
