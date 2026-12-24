@@ -18,6 +18,10 @@ Platform digital untuk memudahkan urusan pendaftaran murid, pembayaran yuran dan
 
 **[Buka Portal UPKK Syafie Legacy](https://shafielegacy.github.io/UPKK/)**
 
+## Untuk penyelenggara
+
+Status sistem, log perubahan dan peraturan kerja: [docs/STATUS_SISTEM.md](docs/STATUS_SISTEM.md)
+
 ## Privasi dan bantuan
 
 Maklumat murid, penjaga dan bayaran hendaklah dikendalikan melalui saluran rasmi. Dokumentasi teknikal dan rekod operasi dalaman diuruskan secara berasingan dengan akses terhad. Untuk bantuan berkaitan pendaftaran, yuran atau akses akaun, hubungi urusetia Kafa & UPKK Syafie Legacy.
