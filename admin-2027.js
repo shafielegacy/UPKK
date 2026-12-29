@@ -26,7 +26,7 @@
    }catch(_){return {success:false,message:'Sambungan pentadbir tidak tersedia.'};}
    finally{clearTimeout(timeout);}
  }
- function setBusy(value){busy=value;['native-admin-request','native-admin-verify','native-admin-refresh','native-admin-google'].forEach(id=>{const n=$(id);if(n)n.disabled=busy||(id==='native-admin-google'&&preparingGoogle);});}
+ function setBusy(value){busy=value;['native-admin-refresh','native-admin-google'].forEach(id=>{const n=$(id);if(n)n.disabled=busy||(id==='native-admin-google'&&preparingGoogle);});}
  function makeButton(label,id,handler){const b=el('button',label,'btn btn-green');b.type='button';b.id=id;b.onclick=handler;return b;}
  function makeField(label,type,id){const wrap=el('div',undefined,'fg'),caption=el('label',label,'form-lbl'),input=el('input',undefined,'form-inp');caption.htmlFor=id;input.id=id;input.type=type;wrap.append(caption,input);return wrap;}
  function switchView(which){
@@ -53,7 +53,6 @@
      renderMonthlyPayments();monthlyMessage('');updateMonthlyControls();
      dashboardRequest=null;
      for(const view of dashboardMounts2027()){view.replaceChildren();view.removeAttribute('aria-busy');}
-     $('native-admin-otp-code').value='';
      const adminPage=$('page-admin');
      if(adminPage)adminPage.classList.remove('native-otp-premium');
      const sel=$('native-admin-session-select');if(sel)sel.value='2026';
@@ -1727,7 +1726,7 @@
    if(!result||!result.success||typeof result.token!=='string'||!/^[0-9a-f-]{72}$/i.test(result.token)||!verifiedEmail){
      status('Sesi Admin tidak dapat disahkan.');return;
    }
-   token=result.token;email=verifiedEmail;ticket='';$('native-admin-otp-code').value='';
+   token=result.token;email=verifiedEmail;ticket='';
    saveAdminSession(result.name);
    try{localStorage.removeItem('upkk_session');}catch(_){}
    if(typeof S!=='undefined')S.user={success:true,role:'admin',nama:result.name||'Admin',email};
@@ -1736,9 +1735,7 @@
    await loadLegacy2026();
  }
  function googleFallback(message){
-   status(message||'Log masuk Google belum tersedia. Cuba sekali lagi atau gunakan OTP e-mel.');
-   const fields=$('native-admin-otp-fields');
-   if(fields)fields.hidden=false;
+   status(message||'Log masuk Google belum berjaya. Cuba sekali lagi (pastikan pop-up dibenarkan).');
  }
  function loadAdminGis(){
    if(window.google?.accounts?.oauth2?.initCodeClient)return Promise.resolve();
@@ -1857,20 +1854,6 @@
    }
    await enterAdminSession(reply,reply.email);
  }
- async function requestOtp(){
-   if(busy)return;const value=$('native-admin-email').value.trim().toLowerCase();
-   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){status('Masukkan alamat e-mel Admin yang sah.');return;}
-   setBusy(true);const r=await rpc('requestAdminV2Otp',[value]);setBusy(false);
-   if(!r.success){status(r.message);return;}
-   email=value;ticket=r.ticket||'';status(r.message||'Semak e-mel Admin.');$('native-admin-verify').disabled=false;
- }
- async function verifyOtp(){
-   if(busy||!ticket)return;const code=$('native-admin-otp-code').value.trim();
-   if(!/^\d{6}$/.test(code)){status('Masukkan 6 digit OTP.');return;}
-   setBusy(true);const r=await rpc('verifyAdminV2Otp',[email,ticket,code]);setBusy(false);
-   if(!r.success){status(r.message||'OTP tidak sah.');return;}
-   await enterAdminSession(r,email);
- }
  async function logout(){
    if(busy)return;
    if(token){
@@ -1912,12 +1895,11 @@
      googleBtn.prepend(googleMark);
      otp.append(googleBtn);
    }
-   const otpFields=el('div');otpFields.id='native-admin-otp-fields';otpFields.hidden=googleOnly;
+   // 29 Dis 2026: OTP e-mel & kata laluan Admin ditutup. Google sahaja. Medan e-mel tersorok dikekalkan untuk prefill.
+   const otpFields=el('div');otpFields.id='native-admin-otp-fields';otpFields.hidden=true;
    otpFields.append(makeField('E-mel Admin','email','native-admin-email'));
-   otpFields.append(makeButton('Hantar OTP','native-admin-request',requestOtp));
-   otpFields.append(makeField('Kod OTP 6 Digit','text','native-admin-otp-code'));
-   otpFields.append(makeButton('Sahkan OTP','native-admin-verify',verifyOtp));
    otp.append(otpFields);
+   otp.append(Object.assign(el('p','Admin log masuk dengan akaun Google berdaftar sahaja.'),{className:'upkk-admin-note'}));
    otp.append(makeButton('Kembali ke Log Masuk Ibu Bapa','native-admin-parent',logout));
    const dashboard=el('div');dashboard.id='native-admin-dashboard';dashboard.hidden=true;
    buildNativeDashboard(dashboard);
