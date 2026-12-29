@@ -564,6 +564,8 @@ function buildTunggakanBanner(){
 #upkk-t26 li{background:rgba(255,255,255,.75);border-radius:12px;padding:8px 11px;margin:6px 0;font-size:13px;line-height:1.45}
 #upkk-t26 li b{color:#5a1a10}
 #upkk-t26 .t26-chip{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#fde2de;color:#a8321f;margin:3px 3px 0 0}
+#upkk-t26 .t26-tag{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:2px 7px;border-radius:999px;background:#fff1c9;color:#8a5a00!important;border:1px solid #f0d58a}
+#upkk-t26 .t26-hint{font-size:11.5px;margin-top:6px;opacity:.85}
 #upkk-t26 .t26-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 #upkk-t26 .t26-pay{border:0;cursor:pointer;font-size:12px;font-weight:800;padding:7px 11px;border-radius:11px;color:#fff;background:linear-gradient(180deg,#e2553a,#b3261e);box-shadow:0 3px 0 #7d150e,0 6px 12px -6px rgba(125,21,14,.6);transition:transform .1s}
 #upkk-t26 .t26-pay:active{transform:translateY(2px)}
@@ -584,7 +586,9 @@ function buildTunggakanBanner(){
  top.append(ico,head);box.append(top);
  const ul=el('ul');
  t.anak.forEach(a=>{
-  const li=el('li');const b=el('b',String(a.nama||'Murid'));li.append(b,document.createTextNode(' · RM'+Number(a.rm||0)));
+  const li=el('li');const b=el('b',String(a.nama||'Murid'));const tag=el('span','murid sesi 2026');tag.className='t26-tag';
+  li.append(b,document.createTextNode(' '),tag,document.createTextNode(' · RM'+Number(a.rm||0)));
+  const hint=el('div','Pilih nama ini dalam borang eBayar:');hint.className='t26-hint';li.append(hint);
   const chips=el('div');chips.className='t26-chips';
   (a.bulan||[]).forEach(m=>{
    const key=T26_KEYS[String(m)];
