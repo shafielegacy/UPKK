@@ -545,6 +545,7 @@ function eventCard(key,registration,first,child,created){
 }
 
 // Banner tunggakan yuran 2026 (data daripada pelayan selepas login disahkan; baca sahaja).
+const T26_KEYS={Jan:'JAN',Feb:'FEB',Mac:'MAC',Apr:'APRIL',Mei:'MEI',Jun:'JUN',Jul:'JUL',Ogos:'OGOS',Sep:'SEPT',Okt:'OKT',Nov:'NOV'};
 function buildTunggakanBanner(){
  const t=tunggakan2026;
  if(!t||!Array.isArray(t.anak)||!t.anak.length||!(Number(t.jumlahRM)>0))return null;
@@ -563,6 +564,9 @@ function buildTunggakanBanner(){
 #upkk-t26 li{background:rgba(255,255,255,.75);border-radius:12px;padding:8px 11px;margin:6px 0;font-size:13px;line-height:1.45}
 #upkk-t26 li b{color:#5a1a10}
 #upkk-t26 .t26-chip{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#fde2de;color:#a8321f;margin:3px 3px 0 0}
+#upkk-t26 .t26-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+#upkk-t26 .t26-pay{border:0;cursor:pointer;font-size:12px;font-weight:800;padding:7px 11px;border-radius:11px;color:#fff;background:linear-gradient(180deg,#e2553a,#b3261e);box-shadow:0 3px 0 #7d150e,0 6px 12px -6px rgba(125,21,14,.6);transition:transform .1s}
+#upkk-t26 .t26-pay:active{transform:translateY(2px)}
 #upkk-t26 .t26-note{font-size:12.5px;margin:8px 0 12px;line-height:1.5}
 #upkk-t26 .t26-btn{width:100%;border:0;border-radius:14px;padding:12px 14px;font-weight:800;font-size:15px;cursor:pointer;color:#fff;
  background:linear-gradient(180deg,#e2553a,#b3261e);box-shadow:0 5px 0 #7d150e,0 10px 18px -6px rgba(125,21,14,.55);transition:transform .12s}
@@ -581,17 +585,24 @@ function buildTunggakanBanner(){
  const ul=el('ul');
  t.anak.forEach(a=>{
   const li=el('li');const b=el('b',String(a.nama||'Murid'));li.append(b,document.createTextNode(' · RM'+Number(a.rm||0)));
-  const chips=el('div');(a.bulan||[]).forEach(m=>{const c=el('span',String(m));c.className='t26-chip';chips.append(c);});
+  const chips=el('div');chips.className='t26-chips';
+  (a.bulan||[]).forEach(m=>{
+   const key=T26_KEYS[String(m)];
+   const url=(typeof GF_URLS!=='undefined'&&key)?GF_URLS[key]:'';
+   if(url){const b=el('button','💳 Bayar '+String(m));b.type='button';b.className='t26-pay';b.title='Buka borang eBayar '+String(m)+' 2026';
+    b.addEventListener('click',()=>window.open(url,'_blank','noopener'));chips.append(b);}
+   else{const c=el('span',String(m));c.className='t26-chip';chips.append(c);}
+  });
   li.append(chips);ul.append(li);
  });
  box.append(ul);
- const note=el('p','Mohon kemas kini eBayar bagi setiap bulan di atas (satu bulan satu slip) melalui kad bulan Sesi 2026. Abaikan jika bayaran baru dihantar dan sedang disemak.');note.className='t26-note';box.append(note);
+ const note=el('p','Tekan butang bulan untuk hantar eBayar (satu bulan satu slip, RM'+(Number(t.yuranRM)||40)+' sebulan). Abaikan bulan yang baru dihantar dan sedang disemak.');note.className='t26-note';box.append(note);
  if(!nativeOnly&&typeof S!=='undefined'&&S.user?.anak?.length){
   const btn=el('button','Buka Kad Bulan Sesi 2026');btn.type='button';btn.className='t26-btn';
   btn.addEventListener('click',()=>{show2026();window.scrollTo({top:0,behavior:'smooth'});});
   box.append(btn);
  }else{
-  const n2=el('p','Kad bulan Sesi 2026 dibuka menggunakan e-mel dan 6 digit terakhir no. telefon yang didaftarkan pada 2026. Sila log masuk semula dengan nombor tersebut, atau hubungi urusetia jika nombor telefon telah bertukar.');
+  const n2=el('p','Untuk melihat kad bulan dan resit Sesi 2026, log masuk dengan 6 digit terakhir no. telefon yang didaftarkan pada 2026, atau hubungi urusetia jika nombor telah bertukar.');
   n2.className='t26-note';n2.style.cssText='font-weight:700;margin-bottom:0';box.append(n2);
  }
  return box;
