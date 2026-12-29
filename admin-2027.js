@@ -989,8 +989,9 @@
    if(lbBusy||!token)return;
    const bulan=$('amd-lb-m-'+year)?.value,out=$('amd-lb-out-'+year);if(!bulan||!out)return;
    const session=token;lbBusy=true;out.replaceChildren(el('p','Menjana laporan…','amd-meta'));
+   upkkModal({type:'loading',title:'Menjana laporan…',text:'Mengumpul data bulan dipilih dan menyediakan PDF.'});
    const r=await lbRpc('laporan',[session,year,bulan]);
-   lbBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
+   upkkModalClose();lbBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
    if(!r||!r.success){out.replaceChildren(el('p',String((r&&r.message)||'Laporan tidak dapat dijana.'),'amd-meta'));return;}
    const R=r.ringkasan||{};
    const sum=el('div',undefined,'amd-sum');
@@ -1058,7 +1059,8 @@
    const id=$('amd-bt-anak')?.value,bulan=$('amd-bt-bulan')?.value,out=$('amd-bt-out');
    if(!id){out.replaceChildren(el('p','Pilih murid dahulu.','amd-meta'));return;}
    const session=token;btBusy=true;out.replaceChildren(el('p','Menyemak…','amd-meta'));
-   const r=await btRpc('quote',[session,id,bulan]);btBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
+   upkkModal({type:'loading',title:'Menyemak bulan…',text:'Memastikan bulan ini belum dibayar.'});
+   const r=await btRpc('quote',[session,id,bulan]);upkkModalClose();btBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
    if(!r.success){out.replaceChildren(el('p',r.message||'Semakan gagal.','amd-meta'));return;}
    btQuote={id,bulan,q:r};out.replaceChildren();
    const c=el('article',undefined,'amd-card');
@@ -1143,8 +1145,9 @@
    if(kp26){drawKempen2026();return;}
    const out=$('amd-kp-out-2026');if(!out)return;
    const session=token;kpBusy=true;out.replaceChildren(el('p','Memuatkan status kempen…','amd-meta'));
+   upkkModal({type:'loading',title:'Memuatkan kempen…',text:'Membaca status kempen 2026.'});
    const r=await kpRpc('status',[session]);
-   kpBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
+   upkkModalClose();kpBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
    if(!r||!r.success){out.replaceChildren(el('p',String((r&&r.message)||'Status tidak dapat dibaca.'),'amd-meta'));return;}
    kp26=r;
    const f=$('amd-kp26-f');if(f){f.replaceChildren();const o=el('option','Semua status ('+r.items.length+')');o.value='';f.append(o);Object.entries(r.ringkasan||{}).forEach(([k,v])=>{const x=el('option',k+' ('+v+')');x.value=k;f.append(x);});}
@@ -1173,8 +1176,9 @@
    if(kpBusy||!token)return;
    const out=$('amd-kp-out-2027'),bulan=$('amd-kp27-m')?.value;if(!out||!bulan)return;
    const session=token;kpBusy=true;out.replaceChildren(el('p','Menyemak bayaran…','amd-meta'));
+   upkkModal({type:'loading',title:'Menyemak bayaran…',text:'Mencari keluarga yang belum bayar bulan dipilih.'});
    const r=await kpRpc('senarai2027',[session,bulan]);
-   kpBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
+   upkkModalClose();kpBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
    if(!r||!r.success){out.replaceChildren(el('p',String((r&&r.message)||'Senarai tidak dapat dibaca.'),'amd-meta'));return;}
    out.replaceChildren(el('p',r.items.length+' keluarga belum bayar yuran '+r.label+(r.tanpaTelefon?' · '+r.tanpaTelefon+' tiada no. telefon sah':''),'upkk-admin-note'));
    if(!r.items.length){out.append(el('p','Semua sudah bayar atau menunggu semakan. ✓','amd-meta'));return;}
@@ -1248,8 +1252,9 @@
    const q=String($('amd-profil-q')?.value||'').trim(),out=$('amd-profil-out');if(!out)return;
    if(q.length<3){out.replaceChildren(el('p','Masukkan sekurang-kurangnya 3 huruf.','amd-meta'));return;}
    const session=token;profilBusy=true;out.replaceChildren(el('p','Mencari profil…','amd-meta'));
+   upkkModal({type:'loading',title:'Mencari profil…',text:'Menyemak rekod 2026 dan 2027. Sila tunggu sebentar.'});
    const r=await profilRpc('cari',[session,q]);
-   profilBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
+   upkkModalClose();profilBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
    if(!r||!r.success){out.replaceChildren(el('p',String((r&&r.message)||'Profil tidak dapat dibaca.'),'amd-meta'));return;}
    out.replaceChildren();
    if(!r.profiles.length){out.append(el('p','Tiada murid/penjaga sepadan.','amd-meta'));return;}
@@ -1301,8 +1306,9 @@
    if(logBusy||!token)return;
    if(logItems&&!force){drawLog();return;}
    const session=token;logBusy=true;if(force)logItems=null;drawLog();
+   upkkModal({type:'loading',title:'Memuatkan log…',text:'Membaca rekod aktiviti Admin.'});
    const r=await logRpc('senarai',[session,150]);
-   logBusy=false;
+   upkkModalClose();logBusy=false;
    if(session!==token)return;
    if(!r||!r.success){logItems=[];const out=$('amd-log-out');if(out){out.replaceChildren(el('p',String((r&&r.message)||'Log tidak dapat dibaca.')));}if(r&&/Sesi Admin|tidak sah|tamat/i.test(String(r.message||'')))handleExpiredAdmin(r,session);return;}
    logItems=Array.isArray(r.items)?r.items:[];drawLog();
