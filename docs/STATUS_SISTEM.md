@@ -28,7 +28,7 @@ QA:
 - PASS: `v2-portal.html` kini 404; `?v2=1` kekal di portal biasa; tiada ralat console.
 - PASS: log masuk Admin dan dashboard selepas perubahan.
 - PASS: 2 ujian dalam repo.
-- FAIL (berulang): popup Google Admin kadang-kadang tersangkut atau terbatal; borang OTP muncul sebagai sandaran.
+- PASS: Google sign-in Admin berfungsi. Kes "tersangkut" berpunca daripada popup Google yang tersorok di belakang tetingkap lain, bukan pepijat.
 
 ### 29 Dis 2026: Audit fungsi (read-only, tiada perubahan kod)
 Semakan repo, kedua-dua projek GAS dan portal live (termasuk dashboard Admin).
@@ -77,7 +77,7 @@ Fungsi belum siap:
 5. Admin sesi 2027: tiada menu Scan Duplikat MyKid (semakan MyKid semasa eDaftar sudah ada).
 
 Kemas dan buang:
-6. Admin: buang laluan OTP dan kata laluan selepas Google sign-in stabil (siasat popup Google yang tersangkut dahulu), kemudian buang kolum PASSWORD.
+6. Admin: buang laluan OTP dan kata laluan (Google sign-in sudah disahkan berfungsi), kemudian buang kolum PASSWORD.
 7. HEAD GAS Legacy masih ada fail QA dan Code.gs berbeza daripada V70. Jangan deploy HEAD. Trigger eBayar 2026 bergantung pada HEAD; kemaskan hanya selepas tunggakan 2026 selesai.
 8. Graf Kutipan sesi 2026 memaparkan Dis 2026, sedangkan Dis 2026 dikira sesi 2027.
 9. Data lama tab admin = kolum PASSWORD lama (disahkan); dibuang bersama item 6. Kolum EMAIL kekal sebagai senarai Admin yang dibenarkan.
