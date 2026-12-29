@@ -192,6 +192,7 @@
    if(!token)return;
    activeYear=year==='2027'?'2027':'2026';
    const picker=$('native-admin-session-select');if(picker)picker.value=activeYear;
+   for(const b of document.querySelectorAll('.upkk-ses-tog button')){const on=b.dataset.sesi===activeYear;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');}
    const native=$('native-admin-dashboard');if(native)native.hidden=true;
    const original=$('admin-tab-dashboard')?.querySelector('.adm-body');
    if(original)for(const node of [...original.children]){
@@ -480,6 +481,7 @@
    const message=String(response.message||'').trim();
    if(!/^sesi admin tamat(?:[.!]\s*(?:sila\s+)?log masuk semula[.!]?)?$/i.test(message))return false;
    const notice='SESI ANDA TELAH TAMAT. Demi keselamatan akaun, sila log masuk semula untuk meneruskan urusan pentadbiran UPKK Syafie Legacy.';
+   clearAdminSession();
    try{sessionStorage.removeItem(googleRequestKey);}catch(_){}
    setBusy(false);
    switchView('parent');
@@ -1251,11 +1253,34 @@
    setBusy(false);if(handleExpiredAdmin(r,session))return;
    status(r.message||'Keputusan belum disahkan.');if(r.success)refresh();
  }
+ const ADM_SESS_KEY='upkk:admin:sess:v1',ADM_SESS_MAX=30*60*1000;let admSessTimer=null;
+ function clearAdminSession(){try{sessionStorage.removeItem(ADM_SESS_KEY);}catch(_){}if(admSessTimer){clearTimeout(admSessTimer);admSessTimer=null;}}
+ function readAdminSession(){
+   try{
+     const v=JSON.parse(sessionStorage.getItem(ADM_SESS_KEY)||'null');
+     if(!v||!/^[0-9a-f-]{72}$/i.test(v.t||'')||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.e||'')||!Number.isFinite(v.at)||Date.now()-v.at>=ADM_SESS_MAX||v.at>Date.now()+60000){clearAdminSession();return null;}
+     return v;
+   }catch(_){clearAdminSession();return null;}
+ }
+ function saveAdminSession(name){
+   try{
+     const prev=readAdminSession();
+     const at=prev&&prev.t===token?prev.at:Date.now();
+     sessionStorage.setItem(ADM_SESS_KEY,JSON.stringify({t:token,e:email,n:String(name||'Admin').slice(0,80),at}));
+     scheduleAdminExpiry(at);
+   }catch(_){}
+ }
+ function scheduleAdminExpiry(at){
+   if(admSessTimer)clearTimeout(admSessTimer);
+   const left=Math.max(0,at+ADM_SESS_MAX-Date.now()),session=token;
+   admSessTimer=setTimeout(()=>{admSessTimer=null;if(token===session){clearAdminSession();handleExpiredAdmin({success:false,message:'Sesi Admin tamat.'},session);}},left);
+ }
  async function enterAdminSession(result,verifiedEmail){
    if(!result||!result.success||typeof result.token!=='string'||!/^[0-9a-f-]{72}$/i.test(result.token)||!verifiedEmail){
      status('Sesi Admin tidak dapat disahkan.');return;
    }
    token=result.token;email=verifiedEmail;ticket='';$('native-admin-otp-code').value='';
+   saveAdminSession(result.name);
    try{localStorage.removeItem('upkk_session');}catch(_){}
    if(typeof S!=='undefined')S.user={success:true,role:'admin',nama:result.name||'Admin',email};
    $('page-admin')?.classList.add('native-otp-premium');
@@ -1412,6 +1437,7 @@
        return;
      }
    }
+   clearAdminSession();
    try{sessionStorage.removeItem(googleRequestKey);}catch(_){}
    switchView('parent');
    if(typeof window.doLogout==='function')window.doLogout();
@@ -1466,7 +1492,28 @@
    sessionDock.style.cssText='display:flex;align-items:center;width:100%;max-width:210px;padding:0;box-sizing:border-box;';
    picker.style.cssText='display:block;flex:none!important;width:100%;height:44px;min-height:44px;max-height:44px;padding:8px 12px;box-sizing:border-box;background:#fffaf0;color:#174737;border:1px solid #dfbd77;border-radius:12px;font:600 12px Poppins,sans-serif;';
    sessionDock.append(picker);
-   $('page-admin').append(sessionDock);
+   // Togol sesi 2026 | 2027 di atas menu (bawah 'Selamat datang', atas 'Dashboard Utama').
+   picker.style.setProperty('display','none','important');picker.setAttribute('aria-hidden','true');picker.tabIndex=-1;
+   const tog=el('div');tog.className='upkk-ses-tog';tog.setAttribute('role','group');tog.setAttribute('aria-label','Pilih sesi Admin');
+   for(const year of ['2026','2027']){
+     const b=el('button','Sesi '+year);b.type='button';b.dataset.sesi=year;
+     b.addEventListener('click',()=>{if(activeYear!==year)showSession(year);});
+     tog.append(b);
+   }
+   sessionDock.append(tog);sessionDock.classList.add('in-bar');
+   if(!$('upkk-ses-tog-style')){
+     const st=el('style');st.id='upkk-ses-tog-style';
+     st.textContent=`#page-admin #native-admin-session-dock.in-bar{position:static!important;display:flex!important;left:auto!important;bottom:auto!important;width:100%!important;max-width:none!important;margin:0 0 10px!important;padding:0!important;flex:none!important;z-index:auto!important}
+#page-admin .upkk-ses-tog{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;padding:4px;border-radius:14px;background:rgba(255,255,255,.10);border:1px solid rgba(233,188,89,.55);box-shadow:inset 0 2px 6px rgba(0,0,0,.25)}
+#page-admin .upkk-ses-tog button{border:0;cursor:pointer;border-radius:10px;padding:9px 6px;font-weight:800;font-size:13px;letter-spacing:.02em;color:#f6dc97;background:transparent;transition:transform .12s,background .2s,color .2s}
+#page-admin .upkk-ses-tog button:hover{background:rgba(255,255,255,.08)}
+#page-admin .upkk-ses-tog button.active{color:#12352a;background:linear-gradient(180deg,#ffeab0,#e9bc59);box-shadow:0 3px 0 #a9791f,0 6px 12px -6px rgba(0,0,0,.5)}
+#page-admin .upkk-ses-tog button:active{transform:translateY(2px)}
+@media(min-width:1100px){#page-admin .adm-tab-bar{bottom:92px!important}}
+@media(max-width:1099px){#page-admin #native-admin-session-dock.in-bar{width:auto!important;min-width:190px;margin:0 8px 0 0!important}}`;
+     document.head.append(st);
+   }
+   pickerBar.prepend(sessionDock);
    // Native OTP backend does not authorise the old Legacy-specific tools.
    for(const name of ['murid','senarai','sync']){
      const tab=$('admin-tabBtn-'+name);
@@ -1505,6 +1552,17 @@
        history.replaceState(history.state,'',url.href);
        void finishAdminGoogle();
      }
+   }else{
+     // Pulihkan sesi Admin selepas refresh (tab yang sama sahaja, maksimum 30 minit dari log masuk).
+     const saved=readAdminSession();
+     if(saved)setTimeout(async()=>{
+       if(token)return;
+       // Sahkan token dengan pelayan dahulu (semakan ringan, tiada data dibaca/ditulis).
+       const r=await tukarEmelRpc('preview',[saved.t,'-']);
+       if(token)return;
+       if(!r||!/E-mel lama tidak sah/i.test(String(r.message||''))){clearAdminSession();return;}
+       void enterAdminSession({success:true,token:saved.t,name:saved.n},saved.e);
+     },300);
    }
  });
 })();
