@@ -590,6 +590,9 @@ function buildTunggakanBanner(){
   const btn=el('button','Buka Kad Bulan Sesi 2026');btn.type='button';btn.className='t26-btn';
   btn.addEventListener('click',()=>{show2026();window.scrollTo({top:0,behavior:'smooth'});});
   box.append(btn);
+ }else{
+  const n2=el('p','Kad bulan Sesi 2026 dibuka menggunakan e-mel dan 6 digit terakhir no. telefon yang didaftarkan pada 2026. Sila log masuk semula dengan nombor tersebut, atau hubungi urusetia jika nombor telefon telah bertukar.');
+  n2.className='t26-note';n2.style.cssText='font-weight:700;margin-bottom:0';box.append(n2);
  }
  return box;
 }
