@@ -8,7 +8,7 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 
 | Komponen | Lokasi | Catatan |
 | --- | --- | --- |
-| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 612efd2) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
+| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 87f7fc6) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
 | Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70. Trigger eBayar 2026 berjalan atas HEAD |
 | Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V45 | Satu deployment aktif sahaja. Rollback ikut log di bawah |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
@@ -35,6 +35,15 @@ Ujian: `node tests/<fail>.test.js` (mock spreadsheet; tidak menyentuh data seben
 - Sebahagian rekod 2027 menggunakan e-mel peribadi pengasas; rekod tersebut perlu ditukar ke e-mel penjaga sebenar sebelum Google sign-in parent.
 
 ## Log perubahan
+
+### 29 Dis 2026 (malam): Togol sesi + sesi Admin kekal (LIVE, frontend 87f7fc6)
+- Pemilih sesi Admin kini togol **Sesi 2026 | Sesi 2027** di bahagian atas sidebar (select lama disorok, dikekalkan untuk keserasian).
+- Sesi Admin kekal selepas refresh:
+  - Disimpan dalam `sessionStorage` sahaja (hilang bila tab ditutup, tidak dikongsi antara tab).
+  - Had keras 30 minit dari masa log masuk; tidak dilanjutkan oleh refresh.
+  - Sebelum dipulihkan, token disahkan dengan pelayan (semakan ringan, tiada data dibaca atau ditulis). Token tak sah: terus ke skrin log masuk.
+  - Log keluar atau sesi tamat memadam simpanan serta-merta. Pelayan tetap mengesahkan setiap permintaan.
+- Rollback: frontend 612efd2.
 
 ### 29 Dis 2026 (petang): Resit 2027, graf Kutipan, label banner (LIVE)
 - **Resit bulanan 2027 untuk parent:** seksyen "Resit Bayaran Bulanan 2027" dalam dashboard 2027 dengan butang Muat turun PDF. Menu "Resit Digital" sesi 2027 kini membawa ke seksyen ini.
