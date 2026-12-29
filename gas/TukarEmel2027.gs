@@ -122,6 +122,7 @@ function te27Apply(token, oldEmail, newEmail, reason, expectedTotal) {
         const same = b.length && b.every(g => a.indexOf(g) >= 0);
         if (!same) throw new Error('E-mel baharu sudah digunakan oleh penjaga lain. Tiada perubahan dibuat.');
       }
+      const famBefore = te27Family_(ss, old);
       // Jangan tulis atas formula.
       scan.found.forEach(f => f.rows.forEach(r => {
         if (f.sheet.getRange(r, f.col).getFormula()) throw new Error('Sel ' + f.tab + ' baris ' + r + ' ialah formula. Tiada perubahan dibuat.');
@@ -149,10 +150,76 @@ function te27Apply(token, oldEmail, newEmail, reason, expectedTotal) {
         log.getRange(1, 1, 1, TE27_LOG_HDR_.length).setValues([TE27_LOG_HDR_]).setFontWeight('bold');
         log.setFrozenRows(1);
       }
-      log.appendRow([new Date(), old, neu, scan.total, detail, why, String((admin && admin.email) || admin || '')]);
-      return {success: true, message: 'E-mel dikemas kini dalam ' + scan.total + ' rekod. Penjaga boleh log masuk dengan e-mel baharu.', total: scan.total, perTab: te27Summary_(scan)};
+      const sent = te27Notify_(old, neu, famBefore);
+      log.appendRow([new Date(), old, neu, scan.total, detail + ' | emel_baharu=' + (sent.newSent ? 'DIHANTAR' : 'GAGAL') + ', emel_lama=' + (sent.oldSent ? 'DIHANTAR' : 'GAGAL'), why, String((admin && admin.email) || admin || '')]);
+      return {success: true, message: 'E-mel dikemas kini dalam ' + scan.total + ' rekod. Penjaga boleh log masuk dengan e-mel baharu.', total: scan.total, perTab: te27Summary_(scan), emailSent: sent.newSent, oldNoticeSent: sent.oldSent};
     } finally {lock.releaseLock();}
   } catch (e) {return {success: false, message: e.message};}
+}
+
+/* ---------- E-mel pengesahan (HTML) ---------- */
+const TE27_PORTAL_URL_ = 'https://shafielegacy.github.io/UPKK/';
+const TE27_LOGO_URL_ = 'https://shafielegacy.github.io/UPKK/assets/branding/portal-logo.png';
+function te27Esc_(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+function te27Mask_(email) {
+  const e = String(email || ''), at = e.indexOf('@');
+  if (at < 1) return e;
+  const u = e.slice(0, at);
+  return u.slice(0, Math.min(3, u.length)) + '***' + e.slice(at);
+}
+function te27Shell_(title, inner) {
+  return '<!doctype html><html><body style="margin:0;padding:0;background:#eef4f1;font-family:Arial,Helvetica,sans-serif;color:#173b2e">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef4f1;padding:24px 10px"><tr><td align="center">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(3,40,26,.15)">' +
+    '<tr><td align="center" style="background:linear-gradient(135deg,#07553e,#0b7a52);background-color:#07553e;padding:26px 20px 22px">' +
+    '<img src="' + TE27_LOGO_URL_ + '" width="84" height="84" alt="Kafa &amp; UPKK Syafie Legacy" style="display:block;border:0;border-radius:50%;background:#ffffff;box-shadow:0 0 0 4px #e8c66a">' +
+    '<div style="margin-top:12px;font-size:19px;font-weight:bold;color:#ffffff;letter-spacing:.3px">Kafa &amp; UPKK Syafie Legacy</div>' +
+    '<div style="margin-top:4px;font-size:12px;color:#f6dc97">Masjid Tanah, Melaka</div></td></tr>' +
+    '<tr><td style="height:5px;background:#e8c66a;font-size:0;line-height:0">&nbsp;</td></tr>' +
+    '<tr><td style="padding:26px 26px 10px"><h1 style="margin:0 0 14px;font-size:20px;color:#07553e">' + te27Esc_(title) + '</h1>' + inner + '</td></tr>' +
+    '<tr><td style="padding:16px 26px 24px;font-size:11.5px;color:#6b7f76;border-top:1px solid #e3eee8">E-mel ini dihantar secara automatik oleh sistem Kafa &amp; UPKK Syafie Legacy. Sila jangan balas e-mel ini.</td></tr>' +
+    '</table></td></tr></table></body></html>';
+}
+function te27Row_(k, v) {
+  return '<tr><td style="padding:9px 12px;background:#f3faf6;border-radius:8px 0 0 8px;font-size:12px;color:#45685a;font-weight:bold;width:38%">' + te27Esc_(k) +
+    '</td><td style="padding:9px 12px;background:#f3faf6;border-radius:0 8px 8px 0;font-size:14px;font-weight:bold">' + v + '</td></tr><tr><td colspan="2" style="height:6px"></td></tr>';
+}
+/** Hantar e-mel pengesahan ke e-mel baharu dan notis ke e-mel lama. Kegagalan e-mel tidak membatalkan tukaran. */
+function te27Notify_(oldEmail, newEmail, fam) {
+  const out = {newSent: false, oldSent: false};
+  try {
+    if (MailApp.getRemainingDailyQuota() < 2) return out;
+    const anak = (fam.students || []).map(te27Esc_).join('<br>') || '—';
+    const penjaga = (fam.guardians || []).map(te27Esc_).join(', ');
+    const innerNew =
+      '<p style="margin:0 0 14px;font-size:14px;line-height:1.6">Assalamualaikum ' + (penjaga ? 'Tuan/Puan <b>' + penjaga + '</b>' : 'Tuan/Puan') + ',</p>' +
+      '<p style="margin:0 0 16px;font-size:14px;line-height:1.6">E-mel penjaga dalam rekod Kafa &amp; UPKK Syafie Legacy telah <b>berjaya ditukar</b>. Mulai sekarang, sila gunakan e-mel ini untuk log masuk ke portal.</p>' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px">' +
+      te27Row_('E-mel baharu', te27Esc_(newEmail)) + te27Row_('Nama anak', anak) +
+      te27Row_('Tarikh', te27Esc_(Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'd MMM yyyy, h:mm a'))) + '</table>' +
+      '<div style="background:#fff8e6;border:1px solid #f0d58a;border-radius:12px;padding:14px 16px;margin:0 0 18px;font-size:13.5px;line-height:1.6">' +
+      '<b style="color:#8a6100">Cara log masuk</b><br>1. Buka portal UPKK.<br>2. Masukkan <b>e-mel baharu</b> ini.<br>3. Kata laluan: <b>6 digit terakhir nombor telefon</b> yang didaftarkan.</div>' +
+      '<p style="text-align:center;margin:0 0 20px"><a href="' + TE27_PORTAL_URL_ + '" style="display:inline-block;background:#0a6b4c;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 28px;border-radius:12px;box-shadow:0 4px 0 #054a33">Buka Portal UPKK</a></p>' +
+      '<p style="margin:0 0 6px;font-size:12.5px;line-height:1.6;color:#5b6f66">Jika Tuan/Puan tidak membuat permintaan ini, sila hubungi urusetia dengan segera.</p>' +
+      '<p style="margin:12px 0 0;font-size:14px">Terima kasih. Jazakallahu khairan.</p>';
+    MailApp.sendEmail({to: newEmail, subject: 'Pengesahan Tukar E-mel Penjaga · Kafa & UPKK Syafie Legacy', name: 'Kafa & UPKK Syafie Legacy',
+      htmlBody: te27Shell_('Pengesahan Tukar E-mel', innerNew),
+      body: 'E-mel penjaga anda dalam rekod Kafa & UPKK Syafie Legacy telah ditukar kepada ' + newEmail + '. Log masuk di ' + TE27_PORTAL_URL_ + ' dengan e-mel ini dan 6 digit terakhir nombor telefon berdaftar.'});
+    out.newSent = true;
+    if (TE27_EMAIL_RE_.test(oldEmail)) {
+      const innerOld =
+        '<p style="margin:0 0 14px;font-size:14px;line-height:1.6">Assalamualaikum Tuan/Puan,</p>' +
+        '<p style="margin:0 0 16px;font-size:14px;line-height:1.6">Ini makluman bahawa e-mel penjaga dalam rekod Kafa &amp; UPKK Syafie Legacy yang sebelum ini menggunakan alamat ini telah ditukar kepada <b>' + te27Esc_(te27Mask_(newEmail)) + '</b>.</p>' +
+        '<p style="margin:0 0 6px;font-size:13px;line-height:1.6;color:#8a2b20"><b>Jika Tuan/Puan tidak membuat permintaan ini</b>, sila hubungi urusetia dengan segera.</p>';
+      MailApp.sendEmail({to: oldEmail, subject: 'Makluman: E-mel Penjaga Telah Ditukar · Kafa & UPKK Syafie Legacy', name: 'Kafa & UPKK Syafie Legacy',
+        htmlBody: te27Shell_('Makluman Tukar E-mel', innerOld),
+        body: 'E-mel penjaga dalam rekod Kafa & UPKK Syafie Legacy telah ditukar kepada ' + te27Mask_(newEmail) + '. Jika anda tidak membuat permintaan ini, hubungi urusetia segera.'});
+      out.oldSent = true;
+    }
+  } catch (_) {}
+  return out;
 }
 
 function pagesTukarEmel2027Post_(body) {

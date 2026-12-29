@@ -69,6 +69,7 @@
   ['murid','Pengurusan Murid'],
   ['bayaran','Senarai Bayaran'],
   ['duplikat','Scan Duplikat MyKid'],
+  ['emel','✉️ Tukar E-mel'],
   ['whatsapp','💬 Jemputan WhatsApp']
  ];
  function createNavigation(){
@@ -109,8 +110,8 @@
    if(navRefresh)put('2027','murid',navRefresh);
    if(results)put('2027','murid',results);
    if(listing)put('2027','murid',listing);
-   // Tukar E-mel Penjaga (kemas kini rekod 2026 + 2027) di bawah Pengurusan Murid 2027.
-   put('2027','murid',$('native-admin-tukaremel'));
+   // Tukar E-mel Penjaga: menu sendiri; seksyen dipindah ke panel tahun aktif bila menu dibuka.
+   put('2027','emel',$('native-admin-tukaremel'));
    roster2027=buildRoster2027(nativeSearch,navRefresh,results,listing);
    // Monthly eBayar listing and approval buttons stay unchanged.
    put('2027','bayaran',monthly);
@@ -122,7 +123,6 @@
    // The 2026 OTP bridge is read-only; never expose old unauthenticated Legacy actions.
    const readonlyMessage=el('p','Senarai murid lengkap memerlukan sambungan Admin OTP berautoriti. Fungsi Legacy lama tidak dibuka dari portal ini.');
    readonlyMessage.className='upkk-admin-note';put('2026','murid',readonlyMessage);
-   {const m=el('p','Tukar e-mel penjaga: pilih Sesi 2027 → Pengurusan Murid. Tukaran meliputi rekod 2026 dan 2027.');m.className='upkk-admin-note';put('2026','murid',m);}
    const monthly2026=el('div');monthly2026.id='upkk-admin-2026-rekod';
    put('2026','bayaran',monthly2026);
    for(const year of ['2026','2027']){
@@ -172,6 +172,7 @@
  function selectMenu(name){
    if(!token||!adminPanes)return;
    activeMenu=navItems.some(([key])=>key===name)&&!(activeYear==='2027'&&name==='duplikat')?name:'dashboard';
+   if(activeMenu==='emel'){const sec=$('native-admin-tukaremel'),pane=adminPanes[activeYear+'-emel'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);}
    for(const [key,panel] of Object.entries(adminPanes)){
      const visible=key===activeYear+'-'+activeMenu;
      panel.hidden=!visible;panel.style.display=visible?'block':'none';
@@ -798,6 +799,78 @@
    waMsg(r?.success?('Berjaya dihantar ke barisan Fonnte: '+r.count+' penjaga. '+(r.message||'')):(r?.message||'Gagal menghantar.'));
    waPending=0;if(r?.success)loadWaBlast();
  }
+ /* ---------- Popup 3D (Tukar E-mel) ---------- */
+ function upkkModalStyle(){
+   if($('upkk-modal-style'))return;
+   const st=el('style');st.id='upkk-modal-style';
+   st.textContent=`
+#upkk-modal{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,30,22,.55);backdrop-filter:blur(4px);perspective:1100px;animation:upkkFade .25s ease}
+#upkk-modal .um-card{position:relative;width:min(460px,100%);max-height:88vh;overflow:auto;border-radius:22px;padding:26px 22px 20px;background:linear-gradient(160deg,#ffffff 0%,#f3faf6 55%,#e6f3ec 100%);color:#173b2e;
+ box-shadow:0 2px 0 #ffffff inset,0 -6px 0 #cfe6da inset,0 30px 60px -12px rgba(3,40,26,.55),0 18px 36px -18px rgba(3,40,26,.6);transform-style:preserve-3d;animation:upkkPop .55s cubic-bezier(.2,1.25,.35,1) both;border:1px solid #cfe3d8}
+#upkk-modal .um-card:before{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.65) 50%,transparent 65%);background-size:250% 100%;animation:upkkShine 2.4s ease .3s 1}
+#upkk-modal .um-icon{width:70px;height:70px;margin:-2px auto 12px;border-radius:50%;display:grid;place-items:center;font-size:34px;color:#fff;transform:translateZ(40px);
+ box-shadow:0 10px 18px -6px rgba(0,0,0,.35),inset 0 3px 0 rgba(255,255,255,.35),inset 0 -5px 0 rgba(0,0,0,.18);animation:upkkFloat 3s ease-in-out .6s infinite}
+#upkk-modal.t-confirm .um-icon{background:radial-gradient(circle at 30% 25%,#ffe9a8,#e0a72b 70%)}
+#upkk-modal.t-success .um-icon{background:radial-gradient(circle at 30% 25%,#7ee2b0,#0b7a52 70%)}
+#upkk-modal.t-error .um-icon{background:radial-gradient(circle at 30% 25%,#ff9d8f,#c0392b 70%)}
+#upkk-modal.t-loading .um-icon{background:radial-gradient(circle at 30% 25%,#8fd3ff,#1b6fa8 70%)}
+#upkk-modal .um-title{margin:0 0 8px;text-align:center;font-size:20px;font-weight:800;color:#07553e}
+#upkk-modal .um-body{font-size:14px;line-height:1.55;color:#173b2e}
+#upkk-modal .um-row{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:7px 10px;border-radius:10px;background:#fff;margin:6px 0;box-shadow:0 1px 0 #dcebe3}
+#upkk-modal .um-row b{color:#45685a;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+#upkk-modal .um-row span{word-break:break-word;font-weight:600}
+#upkk-modal .um-note{margin:10px 0 0;font-size:12.5px;color:#5b6f66;text-align:center}
+#upkk-modal .um-actions{display:flex;gap:10px;margin-top:18px}
+#upkk-modal .um-btn{flex:1;border:0;border-radius:14px;padding:13px 14px;font-weight:800;font-size:15px;cursor:pointer;transition:transform .12s,box-shadow .12s}
+#upkk-modal .um-btn:active{transform:translateY(3px)}
+#upkk-modal .um-ok{background:linear-gradient(180deg,#14916a,#0a6b4c);color:#fff;box-shadow:0 5px 0 #054a33,0 10px 18px -6px rgba(5,74,51,.6)}
+#upkk-modal .um-cancel{background:linear-gradient(180deg,#ffffff,#eef4f1);color:#173b2e;box-shadow:0 5px 0 #c9d9d0,0 10px 18px -8px rgba(0,0,0,.25)}
+#upkk-modal .um-spin{width:34px;height:34px;border:4px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:upkkSpin .8s linear infinite}
+@keyframes upkkFade{from{opacity:0}to{opacity:1}}
+@keyframes upkkPop{0%{opacity:0;transform:translateY(40px) rotateX(-28deg) scale(.82)}60%{opacity:1}100%{opacity:1;transform:translateY(0) rotateX(0) scale(1)}}
+@keyframes upkkShine{from{background-position:120% 0}to{background-position:-120% 0}}
+@keyframes upkkFloat{0%,100%{transform:translateZ(40px) translateY(0)}50%{transform:translateZ(40px) translateY(-5px)}}
+@keyframes upkkSpin{to{transform:rotate(360deg)}}
+@keyframes upkkOut{to{opacity:0;transform:translateY(24px) rotateX(18deg) scale(.9)}}
+@media (prefers-reduced-motion:reduce){#upkk-modal,#upkk-modal *{animation:none!important}}`;
+   document.head.append(st);
+ }
+ function upkkModalClose(){
+   const m=$('upkk-modal');if(!m)return;
+   const card=m.querySelector('.um-card');
+   if(card&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){card.style.animation='upkkOut .2s ease forwards';setTimeout(()=>m.remove(),190);}
+   else m.remove();
+ }
+ /** opts: {type:'confirm'|'success'|'error'|'loading', title, rows:[[label,value]], text, note, ok, cancel} -> Promise<boolean> */
+ function upkkModal(opts){
+   upkkModalStyle();
+   const old=$('upkk-modal');if(old)old.remove();
+   return new Promise(resolve=>{
+     const type=opts.type||'confirm';
+     const m=el('div');m.id='upkk-modal';m.className='t-'+type;m.setAttribute('role',type==='confirm'?'alertdialog':'dialog');m.setAttribute('aria-modal','true');
+     const card=el('div',undefined,'um-card');
+     const icon=el('div',undefined,'um-icon');
+     if(type==='loading')icon.append(el('div',undefined,'um-spin'));else icon.textContent=type==='success'?'✓':type==='error'?'!':'✉';
+     const title=el('h3',opts.title||'',  'um-title');title.id='upkk-modal-title';m.setAttribute('aria-labelledby','upkk-modal-title');
+     const body=el('div',undefined,'um-body');
+     if(opts.text)body.append(el('p',opts.text));
+     (opts.rows||[]).forEach(([k,v])=>{const r=el('div',undefined,'um-row');r.append(el('b',k),el('span',String(v==null?'—':v)));body.append(r);});
+     if(opts.note)body.append(el('p',opts.note,'um-note'));
+     card.append(icon,title,body);
+     const done=v=>{document.removeEventListener('keydown',onKey);upkkModalClose();resolve(v);};
+     const onKey=e=>{if(type==='loading')return;if(e.key==='Escape')done(false);};
+     if(type!=='loading'){
+       const actions=el('div',undefined,'um-actions');
+       if(type==='confirm'){const c=el('button',opts.cancel||'Batal','um-btn um-cancel');c.type='button';c.onclick=()=>done(false);actions.append(c);}
+       const ok=el('button',opts.ok||(type==='confirm'?'Ya, teruskan':'OK'),'um-btn um-ok');ok.type='button';ok.onclick=()=>done(true);actions.append(ok);
+       card.append(actions);
+       setTimeout(()=>ok.focus(),60);
+       m.addEventListener('click',e=>{if(e.target===m&&type!=='confirm')done(false);});
+     }else resolve(true);
+     document.addEventListener('keydown',onKey);
+     m.append(card);document.body.append(m);
+   });
+ }
  /* ---------- Tukar E-mel Penjaga (sesi 2026 + 2027) ---------- */
  let tukarEmelBusy=false,tukarEmelPreview=null;
  async function tukarEmelRpc(fn,args){
@@ -843,12 +916,13 @@
    if(tukarEmelBusy||!token)return;
    const old=String($('native-admin-tukaremel-old')?.value||'').trim().toLowerCase();
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(old)){tukarEmelMsg('Masukkan e-mel lama yang sah.');return;}
-   const session=token;tukarEmelBusy=true;tukarEmelMsg('Menyemak rekod...');
+   const session=token;tukarEmelBusy=true;tukarEmelMsg('');
+   upkkModal({type:'loading',title:'Menyemak rekod…',text:'Mencari e-mel ini dalam rekod 2026 dan 2027. Sila tunggu sebentar.'});
    const r=await tukarEmelRpc('preview',[session,old]);
-   tukarEmelBusy=false;
+   tukarEmelBusy=false;upkkModalClose();
    if(token!==session)return;if(handleExpiredAdmin(r,session))return;
    const step2=$('native-admin-tukaremel-step2');
-   if(!r.success){tukarEmelPreview=null;if(step2)step2.hidden=true;$('native-admin-tukaremel-result').textContent='';tukarEmelMsg(r.message||'Semakan gagal.');return;}
+   if(!r.success){tukarEmelPreview=null;if(step2)step2.hidden=true;$('native-admin-tukaremel-result').textContent='';tukarEmelMsg(r.message||'Semakan gagal.');await upkkModal({type:'error',title:'Semakan tidak berjaya',text:r.message||'Semakan gagal.'});return;}
    tukarEmelPreview={old:r.oldEmail,total:r.total,guardians:r.guardians||[]};
    renderTukarEmelPreview(r);if(step2)step2.hidden=false;
    tukarEmelMsg('Semak nama dan 4 digit telefon di atas dengan nombor WhatsApp yang menghantar permintaan.');
@@ -857,15 +931,20 @@
    if(tukarEmelBusy||!token||!tukarEmelPreview)return;
    const neu=String($('native-admin-tukaremel-new')?.value||'').trim().toLowerCase();
    const why=String($('native-admin-tukaremel-reason')?.value||'').trim();
-   if(!/^[^\s@]+@(gmail|googlemail)\.com$/.test(neu)){tukarEmelMsg('E-mel baharu mesti Gmail (@gmail.com).');return;}
-   if(neu===tukarEmelPreview.old){tukarEmelMsg('E-mel baharu sama dengan e-mel lama.');return;}
-   if(why.length<3){tukarEmelMsg('Isi sebab (sekurang-kurangnya 3 aksara).');return;}
-   if(!window.confirm('Tukar e-mel penjaga?\n\nLama: '+tukarEmelPreview.old+'\nBaharu: '+neu+'\nPenjaga: '+(tukarEmelPreview.guardians.join(', ')||'—')+'\nRekod terlibat: '+tukarEmelPreview.total+'\n\nSelepas ini penjaga perlu log masuk dengan e-mel baharu.'))return;
-   const session=token;tukarEmelBusy=true;tukarEmelMsg('Menyimpan...');
-   const r=await tukarEmelRpc('apply',[session,tukarEmelPreview.old,neu,why,tukarEmelPreview.total]);
-   tukarEmelBusy=false;
+   const bad=m=>{tukarEmelMsg(m);return upkkModal({type:'error',title:'Semak semula',text:m});};
+   if(!/^[^\s@]+@(gmail|googlemail)\.com$/.test(neu)){await bad('E-mel baharu mesti Gmail (@gmail.com).');return;}
+   if(neu===tukarEmelPreview.old){await bad('E-mel baharu sama dengan e-mel lama.');return;}
+   if(why.length<3){await bad('Isi sebab (sekurang-kurangnya 3 aksara).');return;}
+   const yes=await upkkModal({type:'confirm',title:'Tukar e-mel penjaga?',rows:[['E-mel lama',tukarEmelPreview.old],['E-mel baharu',neu],['Penjaga',tukarEmelPreview.guardians.join(', ')||'—'],['Rekod',tukarEmelPreview.total+' rekod']],note:'Selepas ini penjaga perlu log masuk dengan e-mel baharu.',ok:'Ya, tukar',cancel:'Batal'});
+   if(!yes||!token)return;
+   const session=token,oldEmail=tukarEmelPreview.old;tukarEmelBusy=true;tukarEmelMsg('');
+   upkkModal({type:'loading',title:'Menyimpan…',text:'Mengemas kini e-mel dalam semua rekod. Jangan tutup halaman ini.'});
+   const r=await tukarEmelRpc('apply',[session,oldEmail,neu,why,tukarEmelPreview.total]);
+   tukarEmelBusy=false;upkkModalClose();
    if(token!==session)return;if(handleExpiredAdmin(r,session))return;
    tukarEmelMsg(r.message||'Status perubahan belum disahkan. Tekan Semak semula.');
+   if(r.success)void upkkModal({type:'success',title:'E-mel berjaya ditukar',rows:[['E-mel lama',oldEmail],['E-mel baharu',neu],['Dikemas kini',(r.total||0)+' rekod'],['E-mel pengesahan',r.emailSent?'✓ Dihantar ke e-mel baharu':'✗ Tidak dihantar — maklumkan penjaga sendiri']],note:'Penjaga boleh log masuk dengan e-mel baharu sekarang.'});
+   else void upkkModal({type:'error',title:'Tukaran tidak berjaya',text:r.message||'Status perubahan belum disahkan. Tekan Semak semula sebelum cuba lagi.'});
    if(r.success){
      tukarEmelPreview=null;
      ['native-admin-tukaremel-old','native-admin-tukaremel-new','native-admin-tukaremel-reason'].forEach(id=>{const n=$(id);if(n)n.value='';});
