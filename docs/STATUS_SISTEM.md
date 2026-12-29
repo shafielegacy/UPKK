@@ -20,13 +20,14 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 - **Makluman sahaja.** Keputusan Burn: UPKK TIDAK mengunci pendaftaran atau eBayar 2027 kerana tunggakan (berbeza dengan SPKM). Jangan tambah sekatan tanpa arahan.
 - Data tunggakan dihantar bersama respons login parent 2027 sedia ada (selepas identiti disahkan); cache 5 minit.
 - Tukar E-mel kini menerima e-mel baharu **@moe-dl.edu.my (DELIMa)** selain Gmail; @moe.gov.my masih ditolak.
-- GAS V44 (rollback V43). Frontend LIVE commit f44aa83 (rollback 2253ad8).
+- Banner ada butang **💳 Bayar <bulan>** untuk setiap bulan tertunggak, terus ke borang eBayar 2026 bulan tersebut (aliran Legacy, satu bulan satu slip). Berfungsi walaupun parent log masuk 2027 sahaja (no. telefon 2026 berbeza).
+- GAS V44 (rollback V43). Frontend LIVE commit 5dccafe (rollback 2253ad8).
 
 QA:
 - PASS: tunggakan contoh RM440 Jan–Nov sama dengan mesej Kempen; e-mel tanpa tunggakan → tiada banner; cache 0.05 s.
 - PASS: 15 semakan ujian Tukar E-mel (termasuk DELIMa diterima, moe.gov.my ditolak).
 - PASS: portal live memuatkan versi baharu tanpa ralat console.
-- NOT VERIFIED: paparan banner sebenar dalam login parent (perlu akaun parent yang ada tunggakan).
+- PASS: banner dipaparkan dalam login parent sebenar (RM400, 10 bulan); 10 butang Bayar dipetakan tepat ke borang bulan masing-masing.
 
 ### 29 Dis 2026: Fasa 2 Admin (LIVE)
 - **Pengurusan Murid 2026** kini berfungsi (baca sahaja): murid, penjaga, e-mel, 4 digit akhir telefon, kad yuran Jan–Nov ✓/✗, tapis "Ada tunggakan", jumlah tunggakan (RM40/bulan). Kiraan sama dengan Status Bulanan.
