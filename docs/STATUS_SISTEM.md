@@ -1,6 +1,6 @@
 # Status Sistem UPKK SL
 
-Kemas kini terakhir: 29 Disember 2026
+Kemas kini terakhir: 29 Disember 2026 (petang)
 
 Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **tiada** token, kata laluan, ID spreadsheet, nombor telefon, data murid atau butiran had keselamatan.
 
@@ -8,12 +8,46 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 
 | Komponen | Lokasi | Catatan |
 | --- | --- | --- |
-| Portal (frontend) | GitHub Pages, repo ini | Link parent tidak berubah |
-| Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70 |
-| Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V44 | Satu deployment aktif sahaja |
+| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 2ba89af) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
+| Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70. Trigger eBayar 2026 berjalan atas HEAD |
+| Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V45 | Satu deployment aktif sahaja. Rollback ikut log di bawah |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
 
+### Fail GAS Native baharu (salinan rujukan dalam `gas/` repo ini)
+| Fail | Fungsi | Laluan `doPost` (action) |
+| --- | --- | --- |
+| `TukarEmel2027.gs` | Tukar E-mel Penjaga (Admin) + e-mel pengesahan | `pagesTukarEmel2027` |
+| `AdminMuridDuplikat.gs` | Pengurusan Murid 2026, Scan Duplikat MyKid 2026/2027, ringkasan tunggakan 2026 untuk banner parent | `pagesAdminMurid2026` |
+| `Resit2027.gs` | Resit bulanan 2027 untuk parent (kunci sementara + muat turun PDF) | `pagesResit2027` |
+
+Tampalan kecil pada fail sedia ada (tiada dalam repo):
+- `NativeCore.gs` → `doPost`: 3 baris laluan baharu di atas.
+- `NativeParentExistingLogin2027.gs` → respons login parent 2027 tambah `tunggakan2026` dan `receipts2027` (hanya selepas identiti disahkan).
+
+Ujian: `node tests/<fail>.test.js` (mock spreadsheet; tidak menyentuh data sebenar).
+
+## Keputusan Burn (wajib dipatuhi)
+- **Admin:** log masuk Google sahaja. OTP dan kata laluan Admin akan dibuang (lihat Tertunggak).
+- **Parent:** kekal e-mel + 6 digit terakhir telefon buat masa ini. Google sign-in parent selepas semua e-mel dibetulkan.
+- **E-mel penjaga yang diterima:** Gmail atau DELIMa `@moe-dl.edu.my` (disahkan boleh Google sign-in). `@moe.gov.my`, Yahoo dan e-mel kerajaan lain perlu ditukar.
+- **Tunggakan 2026 dikutip, tetapi TIADA sekatan.** UPKK tidak mengunci pendaftaran atau eBayar 2027 kerana tunggakan (berbeza dengan SPKM). Banner parent adalah makluman sahaja.
+- **Tukar e-mel penjaga** hanya jika permintaan datang dari nombor WhatsApp yang sama dengan rekod (semak 4 digit akhir dalam skrin Semak).
+- Sebahagian rekod 2027 menggunakan e-mel peribadi pengasas; rekod tersebut perlu ditukar ke e-mel penjaga sebenar sebelum Google sign-in parent.
+
 ## Log perubahan
+
+### 29 Dis 2026 (petang): Resit 2027, graf Kutipan, label banner (LIVE)
+- **Resit bulanan 2027 untuk parent:** seksyen "Resit Bayaran Bulanan 2027" dalam dashboard 2027 dengan butang Muat turun PDF. Menu "Resit Digital" sesi 2027 kini membawa ke seksyen ini.
+  - Selamat: hanya resit SELESAI milik anak parent (e-mel + MyKid). Kunci rawak 30 minit; ID fail Drive tidak didedahkan; fail kekal PRIVATE.
+- **Graf Kutipan 2026** kini berhenti pada November (Dis 2026 = sesi 2027).
+- **Banner tunggakan:** label "murid sesi 2026" + panduan "Pilih nama ini dalam borang eBayar" (anak 2026 dan 2027 boleh berbeza).
+- GAS V45 (rollback V44). Frontend LIVE commit 2ba89af (rollback 85e59c4).
+
+QA:
+- PASS: resit sebenar (DIS 2026, UPKK-M-2026-0001) disenaraikan dan dimuat turun sebagai PDF sah (278 KB); kunci palsu ditolak.
+- PASS: 9 semakan `tests/resit-2027-gas.test.js` (resit orang lain tidak dipaparkan, ID Drive tersembunyi).
+- PASS: portal live memuatkan versi baharu tanpa ralat console.
+- NOT VERIFIED: butang Muat turun dalam login parent sebenar; graf Kutipan 2026 selepas perubahan (perlu log masuk Admin).
 
 ### 29 Dis 2026: Banner tunggakan 2026 + DELIMa (LIVE)
 - Dashboard parent 2027 memaparkan **banner makluman** tunggakan yuran 2026 (jumlah RM, bulan per anak, butang ke kad bulan 2026).
@@ -104,27 +138,30 @@ QA:
 - Tiada cubaan semula automatik jika gagal.
 
 ## Tertunggak
-Disahkan dalam audit 29 Dis 2026.
+Kemas kini 29 Dis 2026 (petang).
 
-Fungsi belum siap:
-1. Resit 2027 dalam dashboard parent: PDF resit sudah dijana dan di-e-mel oleh AutoCrat "UPKK SL Native eBayar" (disahkan), tetapi dashboard parent hanya papar nombor resit; butang Resit hanya untuk sesi 2026. Perlu pautan muat turun resit 2027.
-2. Resit untuk keluarga yang berkongsi e-mel kelas: perlu e-mel berasingan dahulu.
-3. Log masuk Google untuk parent, ikut susunan:
-   a. ✅ SIAP 29 Dis 2026: menu Tukar E-mel dalam Admin.
-   b. Tukar e-mel bukan Gmail dan rekod yang guna e-mel founder kepada Gmail penjaga sendiri.
+Siap hari ini: Tukar E-mel Penjaga, Pengurusan Murid 2026, Scan Duplikat 2026/2027, banner tunggakan 2026 + butang Bayar, resit bulanan 2027 untuk parent, graf Kutipan tanpa Dis, buang v2-portal.
+
+Seterusnya (ikut keutamaan):
+1. **Fungsi pengasas dalam Admin** (diminta Burn): Profil Murid, Rekod Bayaran Tunai, Kempen WhatsApp dalam Admin, Laporan Bulanan PDF, Log Aktiviti Admin.
+2. **Admin:** buang laluan OTP dan kata laluan, kemudian buang kolum PASSWORD tab admin (kolum EMAIL kekal sebagai senarai Admin).
+3. **Google sign-in parent:**
+   a. ✅ menu Tukar E-mel.
+   b. Tukar baki e-mel bermasalah (Yahoo, @moe.gov.my, @dvs.gov.my, rekod guna e-mel Syafie Legacy / pengasas) — senarai WhatsApp telah dihantar kepada parent 29 Dis 2026.
    c. Google sign-in parent (QA dahulu), cara lama kekal sebagai sandaran 2 minggu.
    d. Matikan cara lama.
-4. ✅ SIAP 29 Dis 2026: Pengurusan Murid 2026 dan Scan Duplikat MyKid 2026.
-5. ✅ SIAP 29 Dis 2026: Scan Duplikat MyKid 2027.
+4. *(cadangan)* **Tukar No. Telefon Penjaga** dalam Admin — kes parent dengan no. telefon 2026 berbeza daripada 2027.
+5. Resit untuk keluarga yang berkongsi e-mel kelas: perlu e-mel berasingan dahulu.
 
-Kemas dan buang:
-6. Admin: buang laluan OTP dan kata laluan (Google sign-in sudah disahkan berfungsi), kemudian buang kolum PASSWORD.
-7. HEAD GAS Legacy masih ada fail QA dan Code.gs berbeza daripada V70. Jangan deploy HEAD. Trigger eBayar 2026 bergantung pada HEAD; kemaskan hanya selepas tunggakan 2026 selesai.
-8. Graf Kutipan sesi 2026 memaparkan Dis 2026, sedangkan Dis 2026 dikira sesi 2027.
-9. Data lama tab admin = kolum PASSWORD lama (disahkan); dibuang bersama item 6. Kolum EMAIL kekal sebagai senarai Admin yang dibenarkan.
+Kemas (berisiko, jangan tergesa):
+6. HEAD GAS Legacy masih ada fail QA dan Code.gs berbeza daripada V70. Jangan deploy HEAD. Kemaskan hanya selepas tunggakan 2026 selesai.
 
 ## Peraturan kerja
 - Baca fail ini dan README sebelum ubah kod.
+- Kerja baharu: branch `qa/...` dahulu → ujian → GO Burn → merge ke `pages/frontend-v1.34` / deploy GAS versi baharu atas deployment sedia ada.
+- Sebelum deploy GAS, bandingkan HEAD dengan versi live (Project history) supaya tiada kod lain ikut naik.
+- Naikkan `?v=` fail JS dalam `index.html` dan `CACHE_NAME` dalam `sw.js` setiap kali frontend berubah.
+- Fungsi QA sementara dalam GAS mesti dibuang sebelum deploy.
 - Tiada push, deploy atau ubah data live tanpa arahan jelas daripada Burn.
 - Setiap deployment GAS mesti ada Description yang jelas.
 - Laporan QA: PASS, FAIL dan NOT VERIFIED diasingkan.
