@@ -120,15 +120,11 @@
    // Jemputan Group WhatsApp 2027 (Fonnte) di bawah Pengurusan Murid.
    put('2027','whatsapp',$('native-admin-wablast'));
    {const m=el('p','Jemputan WhatsApp hanya untuk sesi 2027.');m.className='upkk-admin-note';put('2026','whatsapp',m);}
-   // The 2026 OTP bridge is read-only; never expose old unauthenticated Legacy actions.
-   const readonlyMessage=el('p','Senarai murid lengkap memerlukan sambungan Admin OTP berautoriti. Fungsi Legacy lama tidak dibuka dari portal ini.');
-   readonlyMessage.className='upkk-admin-note';put('2026','murid',readonlyMessage);
+   // Pengurusan Murid 2026: senarai baca sahaja melalui sesi Admin (Google).
+   put('2026','murid',buildMurid2026Section());
    const monthly2026=el('div');monthly2026.id='upkk-admin-2026-rekod';
    put('2026','bayaran',monthly2026);
-   for(const year of ['2026','2027']){
-     const msg=el('p',year==='2026'?'Imbasan MyKid asal masih terkunci sehingga tersedia kaedah pengesahan Admin OTP di server.':'Imbasan MyKid 2027 belum disediakan dalam backend Native.');
-     msg.className='upkk-admin-note';put(year,'duplikat',msg);
-   }
+   for(const year of ['2026','2027'])put(year,'duplikat',buildDuplikatSection(year));
    // Do not expose the old MyKid scan API button.
    if(oldScan){oldScan.hidden=true;oldScan.style.display='none';}
    const nativeLogout=$('native-admin-logout');if(nativeLogout)nativeLogout.remove();
@@ -149,7 +145,7 @@
    holder.replaceChildren();
    const rows=Array.isArray(legacyData?.rekod)?legacyData.rekod:[];
    if(!rows.length){holder.append(el('p','Tiada rekod bayaran untuk dipaparkan.'));return;}
-   const subtitle=el('p','Rekod sejarah 2026 — bacaan sahaja, melalui pengesahan Admin OTP.');
+   const subtitle=el('p','Rekod sejarah 2026 — bacaan sahaja.');
    subtitle.className='upkk-admin-note';holder.append(subtitle);
    const search=el('input');search.type='search';search.className='form-inp';
    search.placeholder='Cari murid / bulan / status';search.setAttribute('aria-label','Cari rekod bayaran 2026');
@@ -171,18 +167,13 @@
  }
  function selectMenu(name){
    if(!token||!adminPanes)return;
-   activeMenu=navItems.some(([key])=>key===name)&&!(activeYear==='2027'&&name==='duplikat')?name:'dashboard';
+   activeMenu=navItems.some(([key])=>key===name)?name:'dashboard';
    if(activeMenu==='emel'){const sec=$('native-admin-tukaremel'),pane=adminPanes[activeYear+'-emel'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);}
    for(const [key,panel] of Object.entries(adminPanes)){
      const visible=key===activeYear+'-'+activeMenu;
      panel.hidden=!visible;panel.style.display=visible?'block':'none';
    }
    for(const button of $('native-admin-menu')?.querySelectorAll('button')||[]){
-     if(button.dataset.adminMenu==='duplikat'){
-       button.hidden=activeYear==='2027';
-       if(button.hidden)button.style.setProperty('display','none','important');
-       else button.style.removeProperty('display');
-     }
      const selected=button.dataset.adminMenu===activeMenu;
      button.classList.toggle('active',selected);
      if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
@@ -193,6 +184,7 @@
    if(activeYear==='2027'&&dashboardMenus.includes(activeMenu))void refreshDashboard2027();
    if(activeYear==='2027'&&activeMenu==='bayaran')void refreshMonthly();
    if(activeYear==='2027'&&activeMenu==='whatsapp')void loadWaBlast();
+   if(activeYear==='2026'&&activeMenu==='murid'&&!murid2026Loaded)void loadMurid2026();
    if(typeof window.switchAdminTab==='function')window.switchAdminTab('dashboard');
  }
 
@@ -798,6 +790,111 @@
    if(token!==session||handleExpiredAdmin(r,session))return;
    waMsg(r?.success?('Berjaya dihantar ke barisan Fonnte: '+r.count+' penjaga. '+(r.message||'')):(r?.message||'Gagal menghantar.'));
    waPending=0;if(r?.success)loadWaBlast();
+ }
+ /* ---------- Fasa 2: Pengurusan Murid 2026 + Scan Duplikat MyKid (baca sahaja) ---------- */
+ let murid2026Loaded=false,murid2026Busy=false,murid2026=[],dupBusy=false;
+ async function amdRpc(fn,args){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
+   try{
+     const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesAdminMurid2026',rpc:fn,args}),mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok)throw new Error('x');
+     return await response.json();
+   }catch(_){return {success:false,message:'Sambungan pentadbir tidak tersedia. Cuba lagi.'};}
+   finally{clearTimeout(timeout);}
+ }
+ function amdStyle(){
+   if($('amd-style'))return;
+   const st=el('style');st.id='amd-style';
+   st.textContent=`.amd-box{margin:6px 0 24px;color:#173b2e}.amd-box p,.amd-box span,.amd-box strong,.amd-box label{color:#173b2e}
+.amd-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.amd-stat{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 2px 0 #dcebe3,0 8px 18px -12px rgba(3,40,26,.4)}
+.amd-stat b{display:block;font-size:22px;color:#07553e}.amd-stat small{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#5b6f66}
+.amd-tools{display:grid;grid-template-columns:1fr 200px;gap:10px;margin:10px 0}
+.amd-card{background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;box-shadow:0 2px 0 #dcebe3}
+.amd-card h4{margin:0 0 3px;font-size:14.5px;color:#0d2f24}.amd-meta{font-size:12px;color:#5b6f66!important;line-height:1.5}
+.amd-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.amd-chip{font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px}
+.amd-Y{background:#d7f3e5;color:#0b6b46!important}.amd-N{background:#fde2de;color:#a8321f!important}.amd-x{background:#eef1f0;color:#9aa8a2!important}
+.amd-owe{float:right;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;background:#fde2de;color:#a8321f!important}
+.amd-ok{float:right;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;background:#d7f3e5;color:#0b6b46!important}
+.amd-dup{border-left:5px solid #e0a72b}.amd-dup li{font-size:13px;margin:4px 0}
+@media(max-width:600px){.amd-tools{grid-template-columns:1fr}}`;
+   document.head.append(st);
+ }
+ function buildMurid2026Section(){
+   amdStyle();
+   const box=el('section',undefined,'amd-box');box.id='amd-murid-2026';
+   const note=el('p','Senarai murid sesi 2026 (baca sahaja). Status yuran Jan–Nov dikira sama seperti dashboard; Dis 2026 termasuk sesi 2027.');note.className='upkk-admin-note';box.append(note);
+   const sum=el('div',undefined,'amd-sum');sum.id='amd-murid-sum';box.append(sum);
+   const tools=el('div',undefined,'amd-tools');
+   const q=el('input',undefined,'form-inp');q.type='search';q.placeholder='Cari murid / penjaga / e-mel';q.id='amd-murid-q';q.setAttribute('aria-label',q.placeholder);
+   const f=el('select',undefined,'form-inp');f.id='amd-murid-f';f.setAttribute('aria-label','Tapis status yuran');
+   [['ALL','Semua murid'],['OWE','Ada tunggakan'],['OK','Yuran lengkap']].forEach(([v,t])=>{const o=el('option',t);o.value=v;f.append(o);});
+   q.oninput=renderMurid2026;f.onchange=renderMurid2026;tools.append(q,f);box.append(tools);
+   box.append(makeButton('Muat Semula Senarai','amd-murid-reload',()=>{murid2026Loaded=false;void loadMurid2026();}));
+   const msg=el('p','');msg.id='amd-murid-msg';msg.setAttribute('role','status');msg.style.cssText='font-size:12px;margin:8px 0';box.append(msg);
+   const list=el('div');list.id='amd-murid-list';box.append(list);
+   return box;
+ }
+ async function loadMurid2026(){
+   if(murid2026Busy||!token)return;
+   const session=token;murid2026Busy=true;
+   const msg=$('amd-murid-msg');if(msg)msg.textContent='Memuatkan senarai murid 2026...';
+   const r=await amdRpc('senarai2026',[session]);
+   murid2026Busy=false;if(token!==session)return;if(handleExpiredAdmin(r,session))return;
+   if(!r.success){if(msg)msg.textContent=r.message||'Gagal memuatkan senarai.';return;}
+   murid2026=Array.isArray(r.murid)?r.murid:[];murid2026Loaded=true;
+   const sum=$('amd-murid-sum');
+   if(sum){sum.replaceChildren();[[r.jumlah,'Jumlah murid'],[r.adaTunggakan,'Ada tunggakan'],['RM'+Number(r.jumlahTunggakanRM||0).toLocaleString('ms-MY'),'Jumlah tunggakan']].forEach(([v,t])=>{const c=el('div',undefined,'amd-stat');c.append(el('b',String(v)),el('small',t));sum.append(c);});}
+   if(msg)msg.textContent='';
+   renderMurid2026();
+ }
+ function renderMurid2026(){
+   const list=$('amd-murid-list');if(!list)return;list.replaceChildren();
+   const q=String($('amd-murid-q')?.value||'').trim().toLocaleLowerCase('ms-MY'),f=$('amd-murid-f')?.value||'ALL';
+   const rows=murid2026.filter(m=>(f==='ALL'||(f==='OWE'?m.belum>0:m.belum===0))&&(!q||[m.nama,m.penjaga,m.email].some(v=>String(v||'').toLocaleLowerCase('ms-MY').includes(q))));
+   const count=el('p',rows.length+' murid dipaparkan');count.className='upkk-admin-note';list.append(count);
+   for(const m of rows){
+     const card=el('article',undefined,'amd-card');
+     card.append(m.belum>0?el('span','RM'+m.tunggakanRM+' · '+m.belum+' bulan','amd-owe'):el('span','Lengkap ✓','amd-ok'));
+     card.append(el('h4',m.nama));
+     card.append(el('p',(m.penjaga||'—')+' · '+(m.email||'—')+(m.tel?' · tel …'+m.tel:'')+' · daftar '+(m.tarikhDaftar||'—')+' ('+m.statusDaftar+')','amd-meta'));
+     const chips=el('div',undefined,'amd-chips');
+     (m.bulan||[]).forEach(b=>chips.append(el('span',b.b+(b.s==='Y'?' ✓':b.s==='N'?' ✗':' –'),'amd-chip '+(b.s==='Y'?'amd-Y':b.s==='N'?'amd-N':'amd-x'))));
+     card.append(chips);list.append(card);
+   }
+ }
+ function buildDuplikatSection(year){
+   amdStyle();
+   const box=el('section',undefined,'amd-box');box.id='amd-dup-'+year;
+   const note=el('p',year==='2026'?'Imbas MyKid berganda dalam pendaftaran 2026 (DAFTAR UPKK). Baca sahaja.':'Imbas MyKid berganda dalam permohonan 2027 (tidak termasuk yang ditolak). Baca sahaja.');note.className='upkk-admin-note';box.append(note);
+   box.append(makeButton('🔍 Imbas Duplikat MyKid '+year,'amd-dup-btn-'+year,()=>scanDuplikat(year)));
+   const out=el('div');out.id='amd-dup-out-'+year;out.style.marginTop='12px';box.append(out);
+   return box;
+ }
+ async function scanDuplikat(year){
+   if(dupBusy||!token)return;
+   const session=token;dupBusy=true;
+   upkkModal({type:'loading',title:'Mengimbas MyKid…',text:'Menyemak semua rekod '+year+'. Sila tunggu sebentar.'});
+   const r=await amdRpc('duplikat',[session,year]);
+   dupBusy=false;upkkModalClose();
+   if(token!==session)return;if(handleExpiredAdmin(r,session))return;
+   const out=$('amd-dup-out-'+year);if(out)out.replaceChildren();
+   if(!r.success){void upkkModal({type:'error',title:'Imbasan tidak berjaya',text:r.message||'Cuba lagi.'});return;}
+   if(out){
+     const head=el('p',r.diperiksa+' rekod diperiksa · '+r.total+' MyKid berganda'+(r.tiadaMykid&&r.tiadaMykid.length?' · '+r.tiadaMykid.length+' tiada MyKid sah':''));head.className='upkk-admin-note';out.append(head);
+     (r.duplikat||[]).forEach(g=>{
+       const card=el('article',undefined,'amd-card amd-dup');
+       card.append(el('h4','MyKid '+g.mykidHujung+' · '+g.rekod.length+' rekod'));
+       const ul=el('ul');ul.style.cssText='margin:6px 0 0 18px;padding:0';
+       g.rekod.forEach(x=>ul.append(el('li',x.nama+' — '+(x.penjaga||'—')+' · '+(x.tarikh||'—')+' · '+(x.status||'—')+' · baris '+x.baris)));
+       card.append(ul);out.append(card);
+     });
+     if(r.tiadaMykid&&r.tiadaMykid.length){
+       const card=el('article',undefined,'amd-card');card.append(el('h4','Tiada MyKid sah'));
+       card.append(el('p',r.tiadaMykid.map(x=>x.nama+' (baris '+x.baris+')').join(', '),'amd-meta'));out.append(card);
+     }
+   }
+   void upkkModal(r.total?{type:'error',title:r.total+' MyKid berganda dijumpai',text:'Senarai penuh dipaparkan di bawah. Semak dan betulkan rekod berkenaan.'}:{type:'success',title:'Tiada duplikat MyKid',rows:[['Sesi',year],['Rekod diperiksa',String(r.diperiksa)]]});
  }
  /* ---------- Popup 3D (Tukar E-mel) ---------- */
  function upkkModalStyle(){
