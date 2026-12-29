@@ -74,7 +74,7 @@ function lb27Laporan(token, sesi, bulan) {
       const firstPaid = firstKey === bulan && String(r[nh.first_month_status] || '').trim().toUpperCase() === 'SELESAI';
       if (firstPaid) kutipanBulanPertama += Number(r[nh.first_month_paid]) || 0;
       const sudah = firstPaid || !!paidEb[mk];
-      senarai.push({nama: String(r[nh.student_name] || '').trim(),
+      senarai.push({aid: String(r[nh.application_id] || ''), nama: String(r[nh.student_name] || '').trim(),
         info: 'Tahun ' + String(r[nh.class_year] || '–').trim() + ' · ' + (String(r[nh.mode] || '').toUpperCase() === 'ONLINE' ? 'Online' : 'Fizikal'),
         status: sudah ? 'SUDAH' : (pendingEb[mk] ? 'MENUNGGU' : 'BELUM')});
     });
