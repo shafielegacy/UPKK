@@ -8,7 +8,7 @@ const cfg=window.UPKK_PARENT_EXISTING_CONFIG||{};
 const enabled=cfg.enabled===true&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(cfg.endpoint||'');
 const $=id=>document.getElementById(id);
 const el=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=String(value);return node;};
-let requestId=0, children=[], nativeOnly=false, activeIndex=0, tunggakan2026=null;
+let requestId=0, children=[], nativeOnly=false, activeIndex=0, tunggakan2026=null, receipts2027=[];
 let activeLookup=null, checkStatus='reauth', promptOpen=false;
 const normalEmail=value=>String(value||'').trim().toLowerCase();
 
@@ -259,7 +259,7 @@ async function lookup(email,pin){
      result.children.some(child=>!child||typeof child!=='object'||Array.isArray(child))){
    return {status:'unavailable'};
   }
-  return {status:'verified',children:result.children,guardianName:result.guardianName,referral:result.referral,tunggakan2026:result.tunggakan2026||null};
+  return {status:'verified',children:result.children,guardianName:result.guardianName,referral:result.referral,tunggakan2026:result.tunggakan2026||null,receipts2027:Array.isArray(result.receipts2027)?result.receipts2027:[]};
  }catch(_){
   return {status:ctrl.signal.aborted?'timeout':'unavailable'};
  }finally{
@@ -544,6 +544,61 @@ function eventCard(key,registration,first,child,created){
  return card;
 }
 
+// Resit bulanan 2027: senarai daripada pelayan (kunci sementara selepas login disahkan).
+const RS_BULAN={JAN:'Januari',FEB:'Februari',MAC:'Mac',APRIL:'April',APR:'April',MEI:'Mei',JUN:'Jun',JUL:'Julai',JULAI:'Julai',OGOS:'Ogos',SEPT:'September',SEP:'September',OKT:'Oktober',NOV:'November',DIS:'Disember'};
+function buildReceipts2027(child){
+ if(!document.getElementById('upkk-rs27-style')){
+  const st=document.createElement('style');st.id='upkk-rs27-style';
+  st.textContent=`#upkk-rs27{margin:16px 0;padding:16px;border-radius:18px;background:linear-gradient(160deg,#ffffff,#f1f8f4);border:1px solid #cfe3d8;box-shadow:0 2px 0 #fff inset,0 -4px 0 #d9ebe1 inset,0 14px 28px -18px rgba(3,40,26,.5)}
+#upkk-rs27 h3{margin:0 0 10px;color:#07553e;font-size:16px}#upkk-rs27 *{color:#173b2e}
+#upkk-rs27 .rs-row{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#fff;border-radius:12px;padding:10px 12px;margin:7px 0;box-shadow:0 2px 0 #dcebe3}
+#upkk-rs27 .rs-row b{display:block;font-size:14px}#upkk-rs27 .rs-row small{font-size:11.5px;opacity:.75}
+#upkk-rs27 .rs-dl{flex:none;border:0;cursor:pointer;font-weight:800;font-size:13px;padding:9px 13px;border-radius:11px;color:#fff!important;background:linear-gradient(180deg,#14916a,#0a6b4c);box-shadow:0 4px 0 #054a33,0 8px 14px -8px rgba(5,74,51,.6);transition:transform .1s}
+#upkk-rs27 .rs-dl:active{transform:translateY(3px)}#upkk-rs27 .rs-dl[disabled]{opacity:.6;cursor:wait}
+#upkk-rs27 .rs-empty,#upkk-rs27 .rs-msg{font-size:12.5px;opacity:.85}`;
+  document.head.append(st);
+ }
+ const box=el('section');box.id='upkk-rs27';
+ box.append(el('h3','🧾 Resit Bayaran Bulanan 2027'));
+ const mine=(receipts2027||[]).filter(r=>r&&r.applicationId===child.applicationId&&/^[0-9a-f]{64}$/.test(String(r.token||'')));
+ if(!mine.length){
+  const p=el('p','Tiada resit bulanan lagi. Resit dipaparkan di sini selepas bayaran disahkan oleh urusetia (salinan juga dihantar ke e-mel).');p.className='rs-empty';box.append(p);
+  return box;
+ }
+ const msg=el('p','');msg.className='rs-msg';msg.setAttribute('role','status');
+ mine.forEach(r=>{
+  const row=el('div');row.className='rs-row';
+  const info=el('div');info.append(el('b',(RS_BULAN[r.bulan]||r.bulan)+' '+(r.tahun||'')),el('small',String(r.noResit)+(r.tarikh?' · disahkan '+r.tarikh:'')));
+  const btn=el('button','⬇️ Muat turun');btn.type='button';btn.className='rs-dl';
+  btn.addEventListener('click',()=>downloadReceipt2027(r,btn,msg));
+  row.append(info,btn);box.append(row);
+ });
+ box.append(msg);
+ return box;
+}
+async function downloadReceipt2027(r,btn,msg){
+ if(btn.disabled)return;
+ btn.disabled=true;const old=btn.textContent;btn.textContent='Memuat turun...';msg.textContent='';
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),30000);
+ try{
+  const response=await fetch(cfg.endpoint,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',
+   signal:ctrl.signal,headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesResit2027',rpc:'download',args:[r.token]})});
+  const res=response.ok?await response.json():null;
+  if(!res||res.success!==true||typeof res.base64!=='string'){msg.textContent=(res&&res.message)||'Resit tidak dapat dimuat turun. Cuba lagi.';return;}
+  const bin=atob(res.base64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+  const a=document.createElement('a');a.href=url;a.download=String(res.fileName||'Resit.pdf').replace(/[^\w .()-]/g,'');document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  msg.textContent='Resit '+r.noResit+' dimuat turun.';
+ }catch(_){msg.textContent=ctrl.signal.aborted?'Masa tamat. Cuba lagi.':'Sambungan tidak tersedia. Cuba lagi.';}
+ finally{clearTimeout(timer);btn.disabled=false;btn.textContent=old;}
+}
+function showReceipts(){
+ const box=document.getElementById('upkk-rs27');
+ if(box){box.scrollIntoView({behavior:'smooth',block:'start'});return true;}
+ return false;
+}
+
 // Banner tunggakan yuran 2026 (data daripada pelayan selepas login disahkan; baca sahaja).
 const T26_KEYS={Jan:'JAN',Feb:'FEB',Mac:'MAC',Apr:'APRIL',Mei:'MEI',Jun:'JUN',Jul:'JUL',Ogos:'OGOS',Sep:'SEPT',Okt:'OKT',Nov:'NOV'};
 function buildTunggakanBanner(){
@@ -648,6 +703,7 @@ function render2027(){
  section.append(summary);
  const receipt=el('p','No. resit pendaftaran: '+String(child.receiptNumber||'—'));
  receipt.className='native-receipt';section.append(receipt);
+ section.append(buildReceipts2027(child));
 
  section.append(el('h3','Permulaan Sesi'));
  const starts=el('div');starts.className='native-start-grid';
@@ -727,7 +783,7 @@ async function afterLegacyLogin(email,pin,open2027=false){
 
  checkStatus=result.status;
  if(result.status==='verified'){
-  children=result.children;tunggakan2026=result.tunggakan2026||null;
+  children=result.children;tunggakan2026=result.tunggakan2026||null;receipts2027=result.receipts2027||[];
   renderReferral(result.referral);
   saveEligibleIndices(eligibleLegacyIndices(children),nativeOtherChildEligible(children));
   activeIndex=0;
@@ -752,7 +808,7 @@ async function tryNativeOnly(email,pin){
  if(result.status!=='verified')return result.status;
 
  try{sessionStorage.removeItem('upkk_session');localStorage.removeItem('upkk_session');}catch(_){}
- children=result.children;tunggakan2026=result.tunggakan2026||null;
+ children=result.children;tunggakan2026=result.tunggakan2026||null;receipts2027=result.receipts2027||[];
  nativeOnly=true;
  activeIndex=0;
  const guardian=String(result.guardianName||children[0]?.guardianName||'').trim();
@@ -764,5 +820,5 @@ async function tryNativeOnly(email,pin){
  return 'verified';
 }
 
-window.UPKKParentExistingV2=Object.freeze({afterLegacyLogin,tryNativeOnly,renderSelector,show2027,show2026,clear});
+window.UPKKParentExistingV2=Object.freeze({afterLegacyLogin,tryNativeOnly,renderSelector,show2027,show2026,clear,showReceipts});
 })();

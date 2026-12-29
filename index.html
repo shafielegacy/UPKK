@@ -17,7 +17,7 @@
   <script defer src="./parent-2027-config.js"></script>
   <script defer src="./parent-2027.js"></script>
   <script defer src="./parent-existing-2027-config.js?v=20261114-parent-v2"></script>
-  <script defer src="./parent-existing-2027.js?v=20261229-t26d"></script>
+  <script defer src="./parent-existing-2027.js?v=20261229-rs27"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -3401,13 +3401,16 @@ function openEBayarForm() {
 
 // ── Resit ──────────────────────────────────────
 function openResitModal() {
-  if (S.paymentSession !== '2026') { toast('Resit Native 2027 belum tersedia.', ''); return; }
+  if (S.paymentSession !== '2026') {
+    if (window.UPKKParentExistingV2 && typeof window.UPKKParentExistingV2.showReceipts === 'function' && window.UPKKParentExistingV2.showReceipts()) return;
+    toast('Resit 2027 dipaparkan dalam Dashboard Sesi 2027.', ''); return;
+  }
   hideErr('err-rs');
   openModal('mod-resit');
 }
 
 function doGetResit() {
-  if (S.paymentSession !== '2026') { toast('Resit Native 2027 belum tersedia.', ''); return; }
+  if (S.paymentSession !== '2026') { toast('Resit 2027 dipaparkan dalam Dashboard Sesi 2027.', ''); return; }
   const request = S.dashboardRequest;
   hideErr('err-rs');
   const bulan = $('rs-bulan').value;
