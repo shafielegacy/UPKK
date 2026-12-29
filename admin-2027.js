@@ -109,6 +109,8 @@
    if(navRefresh)put('2027','murid',navRefresh);
    if(results)put('2027','murid',results);
    if(listing)put('2027','murid',listing);
+   // Tukar E-mel Penjaga (kemas kini rekod 2026 + 2027) di bawah Pengurusan Murid 2027.
+   put('2027','murid',$('native-admin-tukaremel'));
    roster2027=buildRoster2027(nativeSearch,navRefresh,results,listing);
    // Monthly eBayar listing and approval buttons stay unchanged.
    put('2027','bayaran',monthly);
@@ -120,6 +122,7 @@
    // The 2026 OTP bridge is read-only; never expose old unauthenticated Legacy actions.
    const readonlyMessage=el('p','Senarai murid lengkap memerlukan sambungan Admin OTP berautoriti. Fungsi Legacy lama tidak dibuka dari portal ini.');
    readonlyMessage.className='upkk-admin-note';put('2026','murid',readonlyMessage);
+   {const m=el('p','Tukar e-mel penjaga: pilih Sesi 2027 → Pengurusan Murid. Tukaran meliputi rekod 2026 dan 2027.');m.className='upkk-admin-note';put('2026','murid',m);}
    const monthly2026=el('div');monthly2026.id='upkk-admin-2026-rekod';
    put('2026','bayaran',monthly2026);
    for(const year of ['2026','2027']){
@@ -795,6 +798,81 @@
    waMsg(r?.success?('Berjaya dihantar ke barisan Fonnte: '+r.count+' penjaga. '+(r.message||'')):(r?.message||'Gagal menghantar.'));
    waPending=0;if(r?.success)loadWaBlast();
  }
+ /* ---------- Tukar E-mel Penjaga (sesi 2026 + 2027) ---------- */
+ let tukarEmelBusy=false,tukarEmelPreview=null;
+ async function tukarEmelRpc(fn,args){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
+   try{
+     const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesTukarEmel2027',rpc:fn,args}),mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok)throw new Error('x');
+     return await response.json();
+   }catch(_){return {success:false,message:'Sambungan pentadbir tidak tersedia. Status perubahan tidak dapat dipastikan: tekan Semak semula sebelum cuba lagi.'};}
+   finally{clearTimeout(timeout);}
+ }
+ function tukarEmelMsg(text){const n=$('native-admin-tukaremel-message');if(n)n.textContent=text||'';}
+ function buildTukarEmelSection(){
+   const box=el('section');box.id='native-admin-tukaremel';box.style.cssText='margin:24px 0;padding:18px;border:1px solid #9fc9b4;border-radius:14px;background:#f6fbf8;color:#173b2e';
+   const st=el('style');st.textContent='#native-admin-tukaremel,#native-admin-tukaremel p,#native-admin-tukaremel label,#native-admin-tukaremel li,#native-admin-tukaremel strong{color:#173b2e}#native-admin-tukaremel h3{color:#07553e}#native-admin-tukaremel button{color:#fff}';box.append(st);
+   box.append(el('h3','Tukar E-mel Penjaga'));
+   const desc=el('p','Untuk penjaga yang perlu tukar ke Gmail. Sahkan dahulu permintaan datang dari nombor telefon dalam rekod (lihat 4 digit akhir di bawah). Tukaran dibuat serentak dalam rekod 2026 dan 2027, dan direkod dalam tab TUKAR_EMEL_LOG.');
+   desc.style.cssText='font-size:12px;line-height:1.5';box.append(desc);
+   const oldF=makeField('1. E-mel lama','email','native-admin-tukaremel-old');box.append(oldF);
+   box.append(makeButton('Semak','native-admin-tukaremel-preview',previewTukarEmel));
+   const result=el('div');result.id='native-admin-tukaremel-result';result.style.cssText='margin:12px 0;font-size:13px;line-height:1.5';box.append(result);
+   const step2=el('div');step2.id='native-admin-tukaremel-step2';step2.hidden=true;
+   step2.append(makeField('2. E-mel Gmail baharu','email','native-admin-tukaremel-new'));
+   step2.append(makeField('3. Sebab (cth. "Permintaan penjaga via WhatsApp, no. sepadan")','text','native-admin-tukaremel-reason'));
+   step2.append(makeButton('Tukar E-mel','native-admin-tukaremel-apply',applyTukarEmel));
+   box.append(step2);
+   const msg=el('p','');msg.id='native-admin-tukaremel-message';msg.setAttribute('role','status');msg.style.cssText='font-size:12px;margin:10px 0;font-weight:600';box.append(msg);
+   oldF.querySelector('input').addEventListener('input',()=>{tukarEmelPreview=null;step2.hidden=true;result.textContent='';});
+   return box;
+ }
+ function renderTukarEmelPreview(r){
+   const box=$('native-admin-tukaremel-result');if(!box)return;box.textContent='';
+   const line=(label,value)=>{const p=el('p');const b=el('strong',label+': ');p.append(b,document.createTextNode(value||'—'));p.style.margin='4px 0';box.append(p);};
+   line('Jumlah rekod',String(r.total));
+   line('Penjaga',(r.guardians||[]).join(', '));
+   line('Murid',(r.students||[]).join(', '));
+   line('4 digit akhir telefon dalam rekod',(r.phoneTails||[]).map(t=>'…'+t).join(', '));
+   const ul=el('ul');ul.style.cssText='margin:6px 0 0 18px;font-size:12px';
+   (r.perTab||[]).forEach(t=>ul.append(el('li',t.tab+' ('+t.column+'): '+t.count)));
+   box.append(ul);
+ }
+ async function previewTukarEmel(){
+   if(tukarEmelBusy||!token)return;
+   const old=String($('native-admin-tukaremel-old')?.value||'').trim().toLowerCase();
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(old)){tukarEmelMsg('Masukkan e-mel lama yang sah.');return;}
+   const session=token;tukarEmelBusy=true;tukarEmelMsg('Menyemak rekod...');
+   const r=await tukarEmelRpc('preview',[session,old]);
+   tukarEmelBusy=false;
+   if(token!==session)return;if(handleExpiredAdmin(r,session))return;
+   const step2=$('native-admin-tukaremel-step2');
+   if(!r.success){tukarEmelPreview=null;if(step2)step2.hidden=true;$('native-admin-tukaremel-result').textContent='';tukarEmelMsg(r.message||'Semakan gagal.');return;}
+   tukarEmelPreview={old:r.oldEmail,total:r.total,guardians:r.guardians||[]};
+   renderTukarEmelPreview(r);if(step2)step2.hidden=false;
+   tukarEmelMsg('Semak nama dan 4 digit telefon di atas dengan nombor WhatsApp yang menghantar permintaan.');
+ }
+ async function applyTukarEmel(){
+   if(tukarEmelBusy||!token||!tukarEmelPreview)return;
+   const neu=String($('native-admin-tukaremel-new')?.value||'').trim().toLowerCase();
+   const why=String($('native-admin-tukaremel-reason')?.value||'').trim();
+   if(!/^[^\s@]+@(gmail|googlemail)\.com$/.test(neu)){tukarEmelMsg('E-mel baharu mesti Gmail (@gmail.com).');return;}
+   if(neu===tukarEmelPreview.old){tukarEmelMsg('E-mel baharu sama dengan e-mel lama.');return;}
+   if(why.length<3){tukarEmelMsg('Isi sebab (sekurang-kurangnya 3 aksara).');return;}
+   if(!window.confirm('Tukar e-mel penjaga?\n\nLama: '+tukarEmelPreview.old+'\nBaharu: '+neu+'\nPenjaga: '+(tukarEmelPreview.guardians.join(', ')||'—')+'\nRekod terlibat: '+tukarEmelPreview.total+'\n\nSelepas ini penjaga perlu log masuk dengan e-mel baharu.'))return;
+   const session=token;tukarEmelBusy=true;tukarEmelMsg('Menyimpan...');
+   const r=await tukarEmelRpc('apply',[session,tukarEmelPreview.old,neu,why,tukarEmelPreview.total]);
+   tukarEmelBusy=false;
+   if(token!==session)return;if(handleExpiredAdmin(r,session))return;
+   tukarEmelMsg(r.message||'Status perubahan belum disahkan. Tekan Semak semula.');
+   if(r.success){
+     tukarEmelPreview=null;
+     ['native-admin-tukaremel-old','native-admin-tukaremel-new','native-admin-tukaremel-reason'].forEach(id=>{const n=$(id);if(n)n.value='';});
+     const step2=$('native-admin-tukaremel-step2');if(step2)step2.hidden=true;
+     const res=$('native-admin-tukaremel-result');if(res)res.textContent='';
+   }
+ }
  /* ---------- Program Rujukan 2027 (Ajak Kawan) ---------- */
  let referralBusy=false;
  async function referralRpc(fn,args){
@@ -948,6 +1026,7 @@
    const list=el('div');list.id='native-admin-monthly-list';monthly.append(list);
    container.append(monthly);
    container.append(buildReferralSection());
+   container.append(buildTukarEmelSection());
    container.append(buildWaBlastSection());
  }
  async function refresh(skipMonthly=false){
