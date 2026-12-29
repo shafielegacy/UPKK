@@ -190,6 +190,7 @@ Siap hari ini: Tukar E-mel Penjaga, Pengurusan Murid 2026, Scan Duplikat 2026/20
 Seterusnya (ikut keutamaan):
 1. ✅ **Fungsi pengasas dalam Admin** (29 Dis malam). Baki: QA UI oleh Burn + rekod tunai pertama.
 2. ✅ **Admin:** OTP dan kata laluan ditutup, nilai PASSWORD dikosongkan (29 Dis malam).
+   - Disimpan untuk sesi akan datang: banner **"Muat Versi Baru"** untuk parent (macam SPKM/eOuting) — muncul bila versi baru aktif, refresh hanya bila parent tekan; tidak muncul pada pemasangan pertama.
 3. **Google sign-in parent:**
    a. ✅ menu Tukar E-mel.
    b. Tukar baki e-mel bermasalah (Yahoo, @moe.gov.my, @dvs.gov.my, rekod guna e-mel Syafie Legacy / pengasas) — senarai WhatsApp telah dihantar kepada parent 29 Dis 2026.
