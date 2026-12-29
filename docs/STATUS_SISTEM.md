@@ -8,7 +8,7 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 
 | Komponen | Lokasi | Catatan |
 | --- | --- | --- |
-| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 2ba89af) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
+| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 612efd2) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
 | Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70. Trigger eBayar 2026 berjalan atas HEAD |
 | Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V45 | Satu deployment aktif sahaja. Rollback ikut log di bawah |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
@@ -47,7 +47,9 @@ QA:
 - PASS: resit sebenar (DIS 2026, UPKK-M-2026-0001) disenaraikan dan dimuat turun sebagai PDF sah (278 KB); kunci palsu ditolak.
 - PASS: 9 semakan `tests/resit-2027-gas.test.js` (resit orang lain tidak dipaparkan, ID Drive tersembunyi).
 - PASS: portal live memuatkan versi baharu tanpa ralat console.
-- NOT VERIFIED: butang Muat turun dalam login parent sebenar; graf Kutipan 2026 selepas perubahan (perlu log masuk Admin).
+- PASS: muat turun resit dalam login parent sebenar (PDF 285 KB, `Resit UPKK-M-2026-0001.pdf`).
+- PASS: graf Kutipan 2026 dalam Admin kini 'Jan–Nov 2026', tiada bar Dis.
+- Susulan: ikon menu Tukar E-mel dibetulkan (petak kosong) dan `v2-portal.css` yang tidak dirujuk dibuang (frontend 612efd2).
 
 ### 29 Dis 2026: Banner tunggakan 2026 + DELIMa (LIVE)
 - Dashboard parent 2027 memaparkan **banner makluman** tunggakan yuran 2026 (jumlah RM, bulan per anak, butang ke kad bulan 2026).
