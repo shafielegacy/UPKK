@@ -8,7 +8,7 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 
 | Komponen | Lokasi | Catatan |
 | --- | --- | --- |
-| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 449c6a2) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
+| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 834b879) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
 | Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70. Trigger eBayar 2026 berjalan atas HEAD |
 | Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V45 | Satu deployment aktif sahaja. Rollback ikut log di bawah |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
@@ -35,6 +35,17 @@ Ujian: `node tests/<fail>.test.js` (mock spreadsheet; tidak menyentuh data seben
 - Sebahagian rekod 2027 menggunakan e-mel peribadi pengasas; rekod tersebut perlu ditukar ke e-mel penjaga sebenar sebelum Google sign-in parent.
 
 ## Log perubahan
+
+### 29 Dis 2026 (malam): Admin Google sahaja (LIVE, Native V52, frontend 834b879)
+- Laluan OTP e-mel Admin (`requestAdminV2Otp`, `verifyAdminV2Otp`) dibuang daripada router `pagesAdminNativeV2ProductionPost_`; fungsi itu kini terus menolak.
+- `loginAdminV2` dan `upkkAdminV2Identity_` (kata laluan) ditutup; kod Native tidak lagi membaca kolum PASSWORD.
+- `upkkAdminV2Auth_` kini hanya menerima sesi `method: GOOGLE` (sesi lama OTP/kata laluan ditolak).
+- Frontend: butang/medan OTP dibuang; mesej gagal Google tidak lagi tawar OTP.
+- Tab `ADMIN UPKK`: nilai kolum PASSWORD dikosongkan (B2:B3). Kolum dan pengepala dikekalkan supaya kedudukan EMAIL (A) dan NAMA (C) tidak berubah untuk Legacy V70 dan Native.
+- Akaun Admin: 2 e-mel dalam kolum EMAIL (Google sign-in).
+- QA: PASS laluan OTP ditolak live; PASS sesi Google sedia ada masih sah selepas V52 dan selepas PASSWORD dikosongkan; PASS ujian repo.
+- NOT VERIFIED: log masuk Google baharu selepas V52 (dibuat oleh Burn esok/sesi seterusnya).
+- Rollback: Native V51, frontend 449c6a2. (Kata laluan lama tidak disimpan; jangan dipulihkan.)
 
 ### 29 Dis 2026 (malam): Fungsi pengasas dalam Admin (LIVE, Native V46–V50, frontend 6e028b2)
 Fail GAS baharu (salinan rujukan dalam `gas/`): `LogAktiviti2027.gs`, `ProfilMurid2027.gs`, `LaporanBulanan2027.gs`, `KempenAdmin2027.gs`, `BayaranTunai2027.gs`. Laluan baharu dalam `NativeCore.gs` doPost: `pagesLogAktiviti2027`, `pagesProfilMurid2027`, `pagesLaporan2027`, `pagesKempenAdmin2027`, `pagesBayaranTunai2027`. Semua perlu sesi Admin (`rf27AdminAuth_`).
@@ -178,7 +189,7 @@ Siap hari ini: Tukar E-mel Penjaga, Pengurusan Murid 2026, Scan Duplikat 2026/20
 
 Seterusnya (ikut keutamaan):
 1. ✅ **Fungsi pengasas dalam Admin** (29 Dis malam). Baki: QA UI oleh Burn + rekod tunai pertama.
-2. **Admin:** buang laluan OTP dan kata laluan, kemudian buang kolum PASSWORD tab admin (kolum EMAIL kekal sebagai senarai Admin).
+2. ✅ **Admin:** OTP dan kata laluan ditutup, nilai PASSWORD dikosongkan (29 Dis malam).
 3. **Google sign-in parent:**
    a. ✅ menu Tukar E-mel.
    b. Tukar baki e-mel bermasalah (Yahoo, @moe.gov.my, @dvs.gov.my, rekod guna e-mel Syafie Legacy / pengasas) — senarai WhatsApp telah dihantar kepada parent 29 Dis 2026.
