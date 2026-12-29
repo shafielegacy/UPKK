@@ -32,44 +32,54 @@ function te27Targets_(ss) {
   return list;
 }
 
-/** Cari semua sel e-mel yang sepadan. Pulangkan senarai {sheet, tab, header, col, rows[]}. */
-function te27Scan_(ss, email) {
-  const target = te27Norm_(email), found = [], missing = [];
-  te27Targets_(ss).forEach(t => {
-    const sh = ss.getSheetByName(t.tab);
-    if (!sh) {missing.push(t.tab); return;}
-    const lastCol = sh.getLastColumn(), lastRow = sh.getLastRow();
-    if (lastCol < 1) {missing.push(t.tab); return;}
-    const hdr = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(h => String(h).trim());
-    t.headers.forEach(h => {
-      const col = hdr.indexOf(h) + 1;
-      if (col < 1) {missing.push(t.tab + ':' + h); return;}
-      if (lastRow < 2) return;
-      const vals = sh.getRange(2, col, lastRow - 1, 1).getValues();
-      const rows = [];
-      vals.forEach((r, i) => {if (te27Norm_(r[0]) === target) rows.push(i + 2);});
-      if (rows.length) found.push({sheet: sh, tab: t.tab, header: h, col: col, rows: rows});
-    });
+/**
+ * Baca setiap tab sasaran SEKALI (1 panggilan per tab). Semua semakan selepas ini dibuat dalam memori.
+ * Pulangkan {tabs:[{sheet, tab, hdr[], values[][]}], missing[]}.
+ */
+function te27Snapshot_(ss) {
+  const wanted = {};
+  te27Targets_(ss).forEach(t => {wanted[t.tab] = (wanted[t.tab] || []).concat(t.headers);});
+  const tabs = [], missing = [];
+  Object.keys(wanted).forEach(name => {
+    const sh = ss.getSheetByName(name);
+    if (!sh) {missing.push(name); return;}
+    const values = sh.getDataRange().getValues();
+    if (!values.length) {missing.push(name); return;}
+    const hdr = values[0].map(h => String(h).trim());
+    wanted[name].forEach(h => {if (hdr.indexOf(h) < 0) missing.push(name + ':' + h);});
+    tabs.push({sheet: sh, tab: name, headers: wanted[name], hdr: hdr, values: values});
   });
-  return {found: found, missing: missing, total: found.reduce((n, f) => n + f.rows.length, 0)};
+  return {tabs: tabs, missing: missing};
+}
+
+/** Cari semua sel e-mel yang sepadan dalam snapshot. Pulangkan senarai {sheet, tab, header, col, rows[]}. */
+function te27Scan_(snap, email) {
+  const target = te27Norm_(email), found = [];
+  snap.tabs.forEach(t => t.headers.forEach(h => {
+    const ci = t.hdr.indexOf(h);
+    if (ci < 0) return;
+    const rows = [];
+    for (let r = 1; r < t.values.length; r++) if (te27Norm_(t.values[r][ci]) === target) rows.push(r + 1);
+    if (rows.length) found.push({sheet: t.sheet, tab: t.tab, header: h, col: ci + 1, rows: rows});
+  }));
+  return {found: found, missing: snap.missing, total: found.reduce((n, f) => n + f.rows.length, 0)};
 }
 
 /** Nama murid, nama penjaga dan 4 digit akhir telefon untuk e-mel ini (bantu Admin sahkan identiti). */
-function te27Family_(ss, email) {
+function te27Family_(snap, email) {
   const target = te27Norm_(email), students = {}, guardians = {}, phones = {};
   const pick = (tab, emailH, studentH, guardianH, phoneH) => {
-    const sh = ss.getSheetByName(tab);
-    if (!sh || sh.getLastRow() < 2) return;
-    const data = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getDisplayValues();
-    const hdr = data[0].map(h => String(h).trim());
-    const ie = hdr.indexOf(emailH), is = hdr.indexOf(studentH), ig = hdr.indexOf(guardianH), ip = hdr.indexOf(phoneH);
+    const t = snap.tabs.find(x => x.tab === tab);
+    if (!t) return;
+    const ie = t.hdr.indexOf(emailH), is = t.hdr.indexOf(studentH), ig = t.hdr.indexOf(guardianH), ip = t.hdr.indexOf(phoneH);
     if (ie < 0) return;
-    for (let r = 1; r < data.length; r++) {
-      if (te27Norm_(data[r][ie]) !== target) continue;
-      if (is >= 0 && data[r][is]) students[String(data[r][is]).trim().toUpperCase()] = true;
-      if (ig >= 0 && data[r][ig]) guardians[String(data[r][ig]).trim().toUpperCase()] = true;
+    for (let r = 1; r < t.values.length; r++) {
+      const row = t.values[r];
+      if (te27Norm_(row[ie]) !== target) continue;
+      if (is >= 0 && row[is]) students[String(row[is]).trim().toUpperCase()] = true;
+      if (ig >= 0 && row[ig]) guardians[String(row[ig]).trim().toUpperCase()] = true;
       if (ip >= 0) {
-        const d = String(data[r][ip] || '').replace(/\D/g, '');
+        const d = String(row[ip] == null ? '' : row[ip]).replace(/\D/g, '');
         if (d.length >= 4) phones[d.slice(-4)] = true;
       }
     }
@@ -90,9 +100,10 @@ function te27Preview(token, oldEmail) {
     const old = te27Norm_(oldEmail);
     if (!TE27_EMAIL_RE_.test(old)) throw new Error('E-mel lama tidak sah.');
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const scan = te27Scan_(ss, old);
+    const snap = te27Snapshot_(ss);
+    const scan = te27Scan_(snap, old);
     if (!scan.total) return {success: false, message: 'Tiada rekod dengan e-mel ini.'};
-    const fam = te27Family_(ss, old);
+    const fam = te27Family_(snap, old);
     return {success: true, oldEmail: old, total: scan.total, perTab: te27Summary_(scan),
       students: fam.students, guardians: fam.guardians, phoneTails: fam.phoneTails};
   } catch (e) {return {success: false, message: e.message};}
@@ -113,16 +124,17 @@ function te27Apply(token, oldEmail, newEmail, reason, expectedTotal) {
     if (!lock.tryLock(20000)) throw new Error('Sistem sibuk. Cuba lagi.');
     try {
       const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-      const scan = te27Scan_(ss, old);
+      const snap = te27Snapshot_(ss);
+      const scan = te27Scan_(snap, old);
       if (scan.total !== expectedTotal) throw new Error('Rekod berubah sejak semakan (' + expectedTotal + ' → ' + scan.total + '). Tekan Semak semula.');
       // Sekat jika e-mel baharu sudah digunakan oleh keluarga lain.
-      const clash = te27Scan_(ss, neu);
+      const famBefore = te27Family_(snap, old);
+      const clash = te27Scan_(snap, neu);
       if (clash.total) {
-        const a = te27Family_(ss, old).guardians, b = te27Family_(ss, neu).guardians;
+        const a = famBefore.guardians, b = te27Family_(snap, neu).guardians;
         const same = b.length && b.every(g => a.indexOf(g) >= 0);
         if (!same) throw new Error('E-mel baharu sudah digunakan oleh penjaga lain. Tiada perubahan dibuat.');
       }
-      const famBefore = te27Family_(ss, old);
       // Jangan tulis atas formula.
       scan.found.forEach(f => f.rows.forEach(r => {
         if (f.sheet.getRange(r, f.col).getFormula()) throw new Error('Sel ' + f.tab + ' baris ' + r + ' ialah formula. Tiada perubahan dibuat.');
