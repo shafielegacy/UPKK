@@ -70,6 +70,7 @@
   ['bayaran','Senarai Bayaran'],
   ['duplikat','Scan Duplikat MyKid'],
   ['emel','Tukar E-mel'],
+  ['log','Log Aktiviti'],
   ['whatsapp','💬 Jemputan WhatsApp']
  ];
  function createNavigation(){
@@ -112,6 +113,7 @@
    if(listing)put('2027','murid',listing);
    // Tukar E-mel Penjaga: menu sendiri; seksyen dipindah ke panel tahun aktif bila menu dibuka.
    put('2027','emel',$('native-admin-tukaremel'));
+   put('2027','log',buildLogSection());
    roster2027=buildRoster2027(nativeSearch,navRefresh,results,listing);
    // Monthly eBayar listing and approval buttons stay unchanged.
    put('2027','bayaran',monthly);
@@ -168,6 +170,7 @@
  function selectMenu(name){
    if(!token||!adminPanes)return;
    activeMenu=navItems.some(([key])=>key===name)?name:'dashboard';
+   if(activeMenu==='log'){const sec=$('amd-log'),pane=adminPanes[activeYear+'-log'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);void loadLog();}
    if(activeMenu==='emel'){const sec=$('native-admin-tukaremel'),pane=adminPanes[activeYear+'-emel'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);}
    for(const [key,panel] of Object.entries(adminPanes)){
      const visible=key===activeYear+'-'+activeMenu;
@@ -864,6 +867,57 @@
      (m.bulan||[]).forEach(b=>chips.append(el('span',b.b+(b.s==='Y'?' ✓':b.s==='N'?' ✗':' –'),'amd-chip '+(b.s==='Y'?'amd-Y':b.s==='N'?'amd-N':'amd-x'))));
      card.append(chips);list.append(card);
    }
+ }
+ /* ---------- Log Aktiviti Admin (baca sahaja) ---------- */
+ let logBusy=false;
+ async function logRpc(fn,args){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
+   try{
+     const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesLogAktiviti2027',rpc:fn,args}),mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok)throw new Error('x');
+     return await response.json();
+   }catch(_){return {success:false,message:'Sambungan pentadbir tidak tersedia. Cuba lagi.'};}
+   finally{clearTimeout(timeout);}
+ }
+ function buildLogSection(){
+   amdStyle();
+   const box=el('section',undefined,'amd-box');box.id='amd-log';
+   const note=el('p','Rekod tindakan Admin: log masuk/keluar, tukar e-mel, kelulusan pendaftaran 2027, kemas kini yuran dan polisi. 150 rekod terkini. Baca sahaja.');note.className='upkk-admin-note';box.append(note);
+   const tools=el('div');tools.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0';
+   tools.append(makeButton('↻ Muat semula','amd-log-btn',()=>loadLog(true)));
+   const q=el('input');q.type='search';q.id='amd-log-q';q.placeholder='Tapis: admin, tindakan atau butiran…';q.style.cssText='flex:1;min-width:200px;padding:10px 12px;border:1px solid #9fc9b4;border-radius:10px';
+   tools.append(q);box.append(tools);
+   const out=el('div');out.id='amd-log-out';box.append(out);
+   q.addEventListener('input',()=>drawLog());
+   return box;
+ }
+ let logItems=null;
+ function drawLog(){
+   const out=$('amd-log-out');if(!out)return;out.replaceChildren();
+   if(!logItems){out.append(el('p','Memuatkan log…'));return;}
+   const f=String($('amd-log-q')?.value||'').trim().toLowerCase();
+   const rows=logItems.filter(x=>!f||[x.admin,x.tindakan,x.butiran,x.masa].join(' ').toLowerCase().includes(f));
+   if(!rows.length){out.append(el('p',logItems.length?'Tiada rekod sepadan tapisan.':'Belum ada aktiviti direkod.'));return;}
+   const wrap=el('div');wrap.style.cssText='overflow-x:auto;background:#fff;border-radius:14px;box-shadow:0 2px 0 #dcebe3';
+   const t=el('table');t.style.cssText='width:100%;border-collapse:collapse;font-size:13px;color:#173b2e';
+   const hr=el('tr');for(const h of ['Masa','Admin','Tindakan','Butiran']){const th=el('th',h);th.style.cssText='text-align:left;padding:9px 10px;background:#e9f5ef;color:#07553e;white-space:nowrap';hr.append(th);}
+   t.append(hr);
+   for(const x of rows){
+     const tr=el('tr');
+     for(const [v,ws] of [[x.masa,1],[x.admin,1],[x.tindakan,1],[x.butiran,0]]){const td=el('td',String(v||''));td.style.cssText='padding:8px 10px;border-top:1px solid #eef5f1;color:#173b2e;vertical-align:top'+(ws?';white-space:nowrap':'');tr.append(td);}
+     t.append(tr);
+   }
+   wrap.append(t);out.append(wrap);
+ }
+ async function loadLog(force){
+   if(logBusy||!token)return;
+   if(logItems&&!force){drawLog();return;}
+   const session=token;logBusy=true;if(force)logItems=null;drawLog();
+   const r=await logRpc('senarai',[session,150]);
+   logBusy=false;
+   if(session!==token)return;
+   if(!r||!r.success){logItems=[];const out=$('amd-log-out');if(out){out.replaceChildren(el('p',String((r&&r.message)||'Log tidak dapat dibaca.')));}if(r&&/Sesi Admin|tidak sah|tamat/i.test(String(r.message||'')))handleExpiredAdmin(r,session);return;}
+   logItems=Array.isArray(r.items)?r.items:[];drawLog();
  }
  function buildDuplikatSection(year){
    amdStyle();
