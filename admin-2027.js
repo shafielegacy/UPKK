@@ -67,6 +67,7 @@
   ['status','Status Bulanan'],
   ['kutipan','Kutipan per Bulan'],
   ['murid','Pengurusan Murid'],
+  ['profil','Profil Murid'],
   ['bayaran','Senarai Bayaran'],
   ['duplikat','Scan Duplikat MyKid'],
   ['emel','Tukar E-mel'],
@@ -114,6 +115,7 @@
    // Tukar E-mel Penjaga: menu sendiri; seksyen dipindah ke panel tahun aktif bila menu dibuka.
    put('2027','emel',$('native-admin-tukaremel'));
    put('2027','log',buildLogSection());
+   put('2027','profil',buildProfilSection());
    roster2027=buildRoster2027(nativeSearch,navRefresh,results,listing);
    // Monthly eBayar listing and approval buttons stay unchanged.
    put('2027','bayaran',monthly);
@@ -170,6 +172,7 @@
  function selectMenu(name){
    if(!token||!adminPanes)return;
    activeMenu=navItems.some(([key])=>key===name)?name:'dashboard';
+   if(activeMenu==='profil'){const sec=$('amd-profil'),pane=adminPanes[activeYear+'-profil'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);setTimeout(()=>$('amd-profil-q')?.focus(),50);}
    if(activeMenu==='log'){const sec=$('amd-log'),pane=adminPanes[activeYear+'-log'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);void loadLog();}
    if(activeMenu==='emel'){const sec=$('native-admin-tukaremel'),pane=adminPanes[activeYear+'-emel'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);}
    for(const [key,panel] of Object.entries(adminPanes)){
@@ -865,8 +868,78 @@
      card.append(el('p',(m.penjaga||'—')+' · '+(m.email||'—')+(m.tel?' · tel …'+m.tel:'')+' · daftar '+(m.tarikhDaftar||'—')+' ('+m.statusDaftar+')','amd-meta'));
      const chips=el('div',undefined,'amd-chips');
      (m.bulan||[]).forEach(b=>chips.append(el('span',b.b+(b.s==='Y'?' ✓':b.s==='N'?' ✗':' –'),'amd-chip '+(b.s==='Y'?'amd-Y':b.s==='N'?'amd-N':'amd-x'))));
-     card.append(chips);list.append(card);
+     card.append(chips);
+     if(m.email){const pb=el('button','👤 Profil keluarga','btn');pb.type='button';pb.style.cssText='margin-top:8px;padding:6px 12px;font-size:12px;border-radius:10px;background:#e9f5ef;color:#07553e;border:1px solid #9fc9b4';pb.onclick=()=>openProfil(m.email);card.append(pb);}
+     list.append(card);
    }
+ }
+ /* ---------- Profil Murid (baca sahaja) ---------- */
+ let profilBusy=false;
+ async function profilRpc(fn,args){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
+   try{
+     const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesProfilMurid2027',rpc:fn,args}),mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok)throw new Error('x');
+     return await response.json();
+   }catch(_){return {success:false,message:'Sambungan pentadbir tidak tersedia. Cuba lagi.'};}
+   finally{clearTimeout(timeout);}
+ }
+ function buildProfilSection(){
+   amdStyle();
+   const box=el('section',undefined,'amd-box');box.id='amd-profil';
+   const note=el('p','Cari ikut nama murid, nama penjaga atau e-mel penjaga. Satu profil = satu keluarga: anak 2026 (yuran Jan–Nov), permohonan 2027 dan bayaran eBayar 2027. Baca sahaja.');note.className='upkk-admin-note';box.append(note);
+   const tools=el('form');tools.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin:10px 0';
+   const q=el('input',undefined,'form-inp');q.type='search';q.id='amd-profil-q';q.placeholder='Contoh: Umar / nama penjaga / email@gmail.com';q.setAttribute('aria-label','Cari profil murid');q.style.cssText='flex:1;min-width:220px';
+   const go=el('button','🔍 Cari','btn btn-green');go.type='submit';go.id='amd-profil-btn';
+   tools.append(q,go);tools.onsubmit=e=>{e.preventDefault();void cariProfil();};box.append(tools);
+   const out=el('div');out.id='amd-profil-out';box.append(out);
+   return box;
+ }
+ function openProfil(email){
+   const q=$('amd-profil-q');if(q)q.value=email;
+   selectMenu('profil');void cariProfil();
+ }
+ function pfTable(head,rows){
+   const wrap=el('div');wrap.style.cssText='overflow-x:auto;margin:6px 0 12px';
+   const t=el('table');t.style.cssText='width:100%;border-collapse:collapse;font-size:13px;color:#173b2e;background:#fff;border-radius:12px';
+   const hr=el('tr');head.forEach(h=>{const th=el('th',h);th.style.cssText='text-align:left;padding:8px;background:#e9f5ef;color:#07553e;white-space:nowrap';hr.append(th);});t.append(hr);
+   rows.forEach(r=>{const tr=el('tr');r.forEach(v=>{const td=el('td',String(v??''));td.style.cssText='padding:7px 8px;border-top:1px solid #eef5f1;color:#173b2e';tr.append(td);});t.append(tr);});
+   wrap.append(t);return wrap;
+ }
+ function drawProfil(p){
+   const card=el('article',undefined,'amd-card');card.style.marginBottom='16px';
+   card.append(p.tunggakan2026RM>0?el('span','Tunggakan 2026: RM'+p.tunggakan2026RM,'amd-owe'):el('span','Tiada tunggakan 2026 ✓','amd-ok'));
+   card.append(el('h4',(p.penjaga||'Penjaga')));
+   card.append(el('p',p.email+(p.tel?' · tel …'+p.tel:''),'amd-meta'));
+   const h=t=>{const x=el('h5',t);x.style.cssText='margin:12px 0 4px;color:#07553e;font-size:14px';return x;};
+   card.append(h('Sesi 2026'));
+   if(!p.anak2026.length)card.append(el('p','Tiada rekod 2026.','amd-meta'));
+   p.anak2026.forEach(m=>{
+     card.append(el('p','• '+m.nama+' · daftar '+(m.tarikhDaftar||'—')+' ('+m.statusDaftar+')'+(m.belum?' · belum bayar '+m.belum+' bulan (RM'+m.tunggakanRM+')':' · yuran lengkap'),'amd-meta'));
+     const chips=el('div',undefined,'amd-chips');
+     (m.bulan||[]).forEach(b=>chips.append(el('span',b.b+(b.s==='Y'?' ✓':b.s==='N'?' ✗':' –'),'amd-chip '+(b.s==='Y'?'amd-Y':b.s==='N'?'amd-N':'amd-x'))));
+     card.append(chips);
+   });
+   card.append(h('Sesi 2027 · Pendaftaran'));
+   if(!p.anak2027.length)card.append(el('p','Tiada permohonan 2027.','amd-meta'));
+   else card.append(pfTable(['Murid','MyKid','Tahun','Mod','Status','Resit daftar','Disahkan','Bulan pertama'],p.anak2027.map(a=>[a.nama,a.mykid?'…'+a.mykid:'—',a.tahun,a.mod,a.status,a.resitDaftar||'—',a.dibayarRM?'RM'+a.dibayarRM:'—',a.bulanPertama||'—'])));
+   card.append(h('Sesi 2027 · Bayaran bulanan (eBayar)'));
+   if(!p.bayaran2027.length)card.append(el('p','Tiada bayaran bulanan direkod.','amd-meta'));
+   else card.append(pfTable(['Murid','Bulan','Jumlah','Kaedah','Status','Resit','Tarikh'],p.bayaran2027.map(b=>[b.murid,b.bulan+' '+b.tahun,'RM'+b.jumlahRM,b.kaedah||'—',b.status,b.resit||'—',b.tarikh||'—'])));
+   return card;
+ }
+ async function cariProfil(){
+   if(profilBusy||!token)return;
+   const q=String($('amd-profil-q')?.value||'').trim(),out=$('amd-profil-out');if(!out)return;
+   if(q.length<3){out.replaceChildren(el('p','Masukkan sekurang-kurangnya 3 huruf.','amd-meta'));return;}
+   const session=token;profilBusy=true;out.replaceChildren(el('p','Mencari profil…','amd-meta'));
+   const r=await profilRpc('cari',[session,q]);
+   profilBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
+   if(!r||!r.success){out.replaceChildren(el('p',String((r&&r.message)||'Profil tidak dapat dibaca.'),'amd-meta'));return;}
+   out.replaceChildren();
+   if(!r.profiles.length){out.append(el('p','Tiada murid/penjaga sepadan.','amd-meta'));return;}
+   out.append(el('p',r.jumlahPadanan+' keluarga sepadan'+(r.lebih?' (8 pertama dipaparkan, perhalusi carian)':''),'upkk-admin-note'));
+   r.profiles.forEach(p=>out.append(drawProfil(p)));
  }
  /* ---------- Log Aktiviti Admin (baca sahaja) ---------- */
  let logBusy=false;
