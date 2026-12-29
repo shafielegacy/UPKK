@@ -8,7 +8,7 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 
 | Komponen | Lokasi | Catatan |
 | --- | --- | --- |
-| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 87f7fc6) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
+| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 6e028b2) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
 | Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70. Trigger eBayar 2026 berjalan atas HEAD |
 | Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V45 | Satu deployment aktif sahaja. Rollback ikut log di bawah |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
@@ -35,6 +35,27 @@ Ujian: `node tests/<fail>.test.js` (mock spreadsheet; tidak menyentuh data seben
 - Sebahagian rekod 2027 menggunakan e-mel peribadi pengasas; rekod tersebut perlu ditukar ke e-mel penjaga sebenar sebelum Google sign-in parent.
 
 ## Log perubahan
+
+### 29 Dis 2026 (malam): Fungsi pengasas dalam Admin (LIVE, Native V46–V50, frontend 6e028b2)
+Fail GAS baharu (salinan rujukan dalam `gas/`): `LogAktiviti2027.gs`, `ProfilMurid2027.gs`, `LaporanBulanan2027.gs`, `KempenAdmin2027.gs`, `BayaranTunai2027.gs`. Laluan baharu dalam `NativeCore.gs` doPost: `pagesLogAktiviti2027`, `pagesProfilMurid2027`, `pagesLaporan2027`, `pagesKempenAdmin2027`, `pagesBayaranTunai2027`. Semua perlu sesi Admin (`rf27AdminAuth_`).
+
+| Menu | Versi | Fungsi | Tulis data? |
+|---|---|---|---|
+| Log Aktiviti | V46 | Tab `LOG_AKTIVITI_ADMIN`: log masuk/keluar Google, tukar e-mel, lulus/tolak 2027, yuran, polisi, WhatsApp manual, bayaran tunai | Tab log sahaja |
+| Profil Murid | V47 | Cari nama/e-mel → keluarga: anak 2026 + yuran Jan–Nov, permohonan 2027, eBayar 2027. MyKid/telefon 4 digit akhir sahaja | Tidak |
+| Laporan Bulanan | V48 | PDF bulanan (dijana dalam pelayar): 2026 Jan–Nov, 2027 mula Dis 2026 | Tidak |
+| Kempen WhatsApp | V49 | 2026: status tab `KempenUPKK` (suis HIDUP/STOP tidak diubah dari Admin). 2027: senarai keluarga belum bayar + mesej cadangan, Admin tekan Hantar sendiri | Log klik sahaja |
+| Bayaran Tunai | V50 | Rekod tunai sesi 2027 ke `NATIVE_EBAYAR` (KAEDAH CASH, SELESAI, resit ikut turutan, AutoCrat jana PDF) | **Ya** |
+
+Patch dalam GAS (tiada dalam repo): log dalam `finishAdminGoogleV23`, `logoutAdminV2`, `decideAdminV2Application`, `saveAdminV2Fees`, `saveAdminV2Policy`.
+
+Kawalan Bayaran Tunai: guna `upkkNeQuoteCore_` sedia ada (bulan mesti BELUM BAYAR dan sudah dibuka, tiada PENDING/SELESAI lain, bulan pertama semasa daftar dikira), amaun tidak boleh ditaip, LockService, semakan selepas tulis, status belum pasti → butang dikunci, jangan rekod semula. Sesi 2026 tidak disentuh.
+
+QA:
+- PASS: ujian mock GAS baharu (log 6, profil 9, laporan 11, kempen 8, tunai 12).
+- PASS (backend live, baca sahaja): profil "raisha" 1 keluarga tanpa MyKid penuh/URL slip; laporan Dis 2026 94 murid, 76 sudah, kutipan RM3,800; Nov 2026 tunggakan kumulatif RM16,040 (sama dengan dashboard); kempen 2026 21 DIJADUALKAN, suis HIDUP; 2027 Dis 16 keluarga/18 anak belum bayar; tunai: senarai 94 murid, sebut harga Dis betul, bulan akan datang ditolak.
+- NOT VERIFIED: paparan UI semua menu baharu oleh Burn; PDF laporan dibuka; rekod tunai sebenar + resit AutoCrat (perlu GO Burn, menulis data rasmi).
+- Rollback: Native V45, frontend 87f7fc6.
 
 ### 29 Dis 2026 (malam): Togol sesi + sesi Admin kekal (LIVE, frontend 87f7fc6)
 - Pemilih sesi Admin kini togol **Sesi 2026 | Sesi 2027** di bahagian atas sidebar (select lama disorok, dikekalkan untuk keserasian).
@@ -154,7 +175,7 @@ Kemas kini 29 Dis 2026 (petang).
 Siap hari ini: Tukar E-mel Penjaga, Pengurusan Murid 2026, Scan Duplikat 2026/2027, banner tunggakan 2026 + butang Bayar, resit bulanan 2027 untuk parent, graf Kutipan tanpa Dis, buang v2-portal.
 
 Seterusnya (ikut keutamaan):
-1. **Fungsi pengasas dalam Admin** (diminta Burn): Profil Murid, Rekod Bayaran Tunai, Kempen WhatsApp dalam Admin, Laporan Bulanan PDF, Log Aktiviti Admin.
+1. ✅ **Fungsi pengasas dalam Admin** (29 Dis malam). Baki: QA UI oleh Burn + rekod tunai pertama.
 2. **Admin:** buang laluan OTP dan kata laluan, kemudian buang kolum PASSWORD tab admin (kolum EMAIL kekal sebagai senarai Admin).
 3. **Google sign-in parent:**
    a. ✅ menu Tukar E-mel.
