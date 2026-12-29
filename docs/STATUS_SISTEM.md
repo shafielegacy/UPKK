@@ -8,7 +8,7 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 
 | Komponen | Lokasi | Catatan |
 | --- | --- | --- |
-| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 6e028b2) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
+| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 449c6a2) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
 | Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70. Trigger eBayar 2026 berjalan atas HEAD |
 | Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V45 | Satu deployment aktif sahaja. Rollback ikut log di bawah |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
@@ -56,6 +56,8 @@ QA:
 - PASS (backend live, baca sahaja): profil "raisha" 1 keluarga tanpa MyKid penuh/URL slip; laporan Dis 2026 94 murid, 76 sudah, kutipan RM3,800; Nov 2026 tunggakan kumulatif RM16,040 (sama dengan dashboard); kempen 2026 21 DIJADUALKAN, suis HIDUP; 2027 Dis 16 keluarga/18 anak belum bayar; tunai: senarai 94 murid, sebut harga Dis betul, bulan akan datang ditolak.
 - NOT VERIFIED: paparan UI semua menu baharu oleh Burn; PDF laporan dibuka; rekod tunai sebenar + resit AutoCrat (perlu GO Burn, menulis data rasmi).
 - Rollback: Native V45, frontend 87f7fc6.
+- Susulan: popup animasi tengah skrin semasa memuatkan (frontend 34333bd); PDF laporan berbilang halaman dibetulkan — sebelum ini semua halaman memaparkan halaman 1 (frontend 449c6a2); Native V51: mesej peringatan 2027 ada 5 gaya ayat bergilir.
+- Akaun Admin aktif (tab ADMIN UPKK): 2 akaun.
 
 ### 29 Dis 2026 (malam): Togol sesi + sesi Admin kekal (LIVE, frontend 87f7fc6)
 - Pemilih sesi Admin kini togol **Sesi 2026 | Sesi 2027** di bahagian atas sidebar (select lama disorok, dikekalkan untuk keserasian).
