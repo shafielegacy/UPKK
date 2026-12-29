@@ -9,7 +9,8 @@
  */
 const TE27_LOG_TAB_ = 'TUKAR_EMEL_LOG';
 const TE27_LOG_HDR_ = ['at', 'old_email', 'new_email', 'total_cells', 'detail', 'reason', 'admin_email'];
-const TE27_GMAIL_RE_ = /^[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?@(?:gmail|googlemail)\.com$/;
+// E-mel baharu: Gmail atau DELIMa KPM (akaun Google, disahkan boleh Google sign-in).
+const TE27_GMAIL_RE_ = /^[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?@(?:(?:gmail|googlemail)\.com|moe-dl\.edu\.my)$/;
 const TE27_EMAIL_RE_ = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 // Tab tetap + header lajur e-mel. Tab yuran bulanan 2026 dicari ikut nama (UPKK <BULAN> 2026).
 const TE27_TARGETS_ = [
@@ -116,7 +117,7 @@ function te27Apply(token, oldEmail, newEmail, reason, expectedTotal) {
     const old = te27Norm_(oldEmail), neu = te27Norm_(newEmail);
     const why = String(reason || '').replace(/\s+/g, ' ').trim();
     if (!TE27_EMAIL_RE_.test(old)) throw new Error('E-mel lama tidak sah.');
-    if (!TE27_GMAIL_RE_.test(neu)) throw new Error('E-mel baharu mesti Gmail (@gmail.com).');
+    if (!TE27_GMAIL_RE_.test(neu)) throw new Error('E-mel baharu mesti Gmail (@gmail.com) atau DELIMa (@moe-dl.edu.my).');
     if (old === neu) throw new Error('E-mel baharu sama dengan e-mel lama.');
     if (why.length < 3 || why.length > 200) throw new Error('Sebab perlu 3–200 aksara.');
     if (!Number.isInteger(expectedTotal) || expectedTotal < 1) throw new Error('Sila tekan Semak dahulu.');

@@ -140,3 +140,29 @@ function pagesAdminMurid2026Post_(body) {
   } catch (_) {return deny();}
 }
 
+
+/**
+ * Ringkasan tunggakan 2026 untuk satu e-mel penjaga (dipanggil SELEPAS identiti parent disahkan
+ * oleh login sedia ada). Senarai penuh dikira sekali dan disimpan dalam cache 5 minit.
+ * Pulangkan null jika tiada tunggakan atau data tidak tersedia (banner tidak dipaparkan).
+ */
+function a26TunggakanEmail_(email) {
+  try {
+    const e = String(email || '').trim().toLowerCase();
+    if (!e) return null;
+    const cache = CacheService.getScriptCache(), key = 'upkk:a26:tunggakan:v1';
+    let list = null;
+    const raw = cache.get(key);
+    if (raw) {try {list = JSON.parse(raw);} catch (_) {list = null;}}
+    if (!Array.isArray(list)) {
+      const r = a26SenaraiCore_();
+      if (!r || !r.success) return null;
+      list = r.murid.filter(m => m.belum > 0).map(m => ({e: m.email, n: m.nama,
+        b: m.bulan.filter(x => x.s === 'N').map(x => x.b), rm: m.tunggakanRM}));
+      try {cache.put(key, JSON.stringify(list), 300);} catch (_) {}
+    }
+    const anak = list.filter(m => m.e === e).map(m => ({nama: m.n, bulan: m.b, rm: m.rm}));
+    if (!anak.length) return null;
+    return {jumlahRM: anak.reduce((n, a) => n + a.rm, 0), anak: anak, yuranRM: A26_YURAN_RM_};
+  } catch (_) {return null;}
+}

@@ -984,13 +984,13 @@
    const box=el('section');box.id='native-admin-tukaremel';box.style.cssText='margin:24px 0;padding:18px;border:1px solid #9fc9b4;border-radius:14px;background:#f6fbf8;color:#173b2e';
    const st=el('style');st.textContent='#native-admin-tukaremel,#native-admin-tukaremel p,#native-admin-tukaremel label,#native-admin-tukaremel li,#native-admin-tukaremel strong{color:#173b2e}#native-admin-tukaremel h3{color:#07553e}#native-admin-tukaremel button{color:#fff}';box.append(st);
    box.append(el('h3','Tukar E-mel Penjaga'));
-   const desc=el('p','Untuk penjaga yang perlu tukar ke Gmail. Sahkan dahulu permintaan datang dari nombor telefon dalam rekod (lihat 4 digit akhir di bawah). Tukaran dibuat serentak dalam rekod 2026 dan 2027, dan direkod dalam tab TUKAR_EMEL_LOG.');
+   const desc=el('p','Untuk penjaga yang perlu tukar ke Gmail atau DELIMa (@moe-dl.edu.my). Sahkan dahulu permintaan datang dari nombor telefon dalam rekod (lihat 4 digit akhir di bawah). Tukaran dibuat serentak dalam rekod 2026 dan 2027, dan direkod dalam tab TUKAR_EMEL_LOG.');
    desc.style.cssText='font-size:12px;line-height:1.5';box.append(desc);
    const oldF=makeField('1. E-mel lama','email','native-admin-tukaremel-old');box.append(oldF);
    box.append(makeButton('Semak','native-admin-tukaremel-preview',previewTukarEmel));
    const result=el('div');result.id='native-admin-tukaremel-result';result.style.cssText='margin:12px 0;font-size:13px;line-height:1.5';box.append(result);
    const step2=el('div');step2.id='native-admin-tukaremel-step2';step2.hidden=true;
-   step2.append(makeField('2. E-mel Gmail baharu','email','native-admin-tukaremel-new'));
+   step2.append(makeField('2. E-mel baharu (Gmail / DELIMa)','email','native-admin-tukaremel-new'));
    step2.append(makeField('3. Sebab (cth. "Permintaan penjaga via WhatsApp, no. sepadan")','text','native-admin-tukaremel-reason'));
    step2.append(makeButton('Tukar E-mel','native-admin-tukaremel-apply',applyTukarEmel));
    box.append(step2);
@@ -1029,7 +1029,7 @@
    const neu=String($('native-admin-tukaremel-new')?.value||'').trim().toLowerCase();
    const why=String($('native-admin-tukaremel-reason')?.value||'').trim();
    const bad=m=>{tukarEmelMsg(m);return upkkModal({type:'error',title:'Semak semula',text:m});};
-   if(!/^[^\s@]+@(gmail|googlemail)\.com$/.test(neu)){await bad('E-mel baharu mesti Gmail (@gmail.com).');return;}
+   if(!/^[^\s@]+@((gmail|googlemail)\.com|moe-dl\.edu\.my)$/.test(neu)){await bad('E-mel baharu mesti Gmail (@gmail.com) atau DELIMa (@moe-dl.edu.my).');return;}
    if(neu===tukarEmelPreview.old){await bad('E-mel baharu sama dengan e-mel lama.');return;}
    if(why.length<3){await bad('Isi sebab (sekurang-kurangnya 3 aksara).');return;}
    const yes=await upkkModal({type:'confirm',title:'Tukar e-mel penjaga?',rows:[['E-mel lama',tukarEmelPreview.old],['E-mel baharu',neu],['Penjaga',tukarEmelPreview.guardians.join(', ')||'—'],['Rekod',tukarEmelPreview.total+' rekod']],note:'Selepas ini penjaga perlu log masuk dengan e-mel baharu.',ok:'Ya, tukar',cancel:'Batal'});

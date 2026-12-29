@@ -29,8 +29,17 @@ ok(!ctx.te27Apply('ok','a@x.my','b@gmail.com','sebab ujian',6).success,'e-mel mi
 ok(writes.length===0,'tiada tulisan selepas disekat');
 ok(!ctx.te27Apply('ok','a@x.my','new@yahoo.com','sebab ujian',6).success,'bukan Gmail ditolak');
 ok(!ctx.te27Apply('ok','a@x.my','new@gmail.com','sebab ujian',5).success,'jumlah berubah ditolak');
+ok(!ctx.te27Apply('ok','a@x.my','x@moe.gov.my','sebab ujian',6).success&&writes.length===0,'moe.gov.my (bukan DELIMa) ditolak');
 let r=ctx.te27Apply('ok','a@x.my','new@gmail.com','sebab ujian',6);
 ok(r.success&&r.total===6,'apply berjaya 6 sel');
 ok(writes.filter(w=>w[0]!=='LOG').length===6,'tepat 6 sel ditulis');
 ok(data['REFERRAL_2027'][1][2]==='b@gmail.com','sel e-mel lain tak disentuh');
 ok(mails.join()==='new@gmail.com,a@x.my','e-mel pengesahan ke baharu + notis ke lama');
+
+// DELIMa diterima (ujian berasingan atas data segar)
+{const d2=JSON.parse(JSON.stringify(data));}
+{
+ const nonLog=()=>writes.filter(w=>w[0]!=='LOG').length, writes0=nonLog();
+ const r2=ctx.te27Apply('ok','new@gmail.com','g-12345@moe-dl.edu.my','ujian DELIMa',6);
+ ok(r2.success&&nonLog()-writes0===6,'DELIMa @moe-dl.edu.my diterima ('+(r2.message||'')+')');
+}

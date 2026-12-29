@@ -8,7 +8,7 @@ const cfg=window.UPKK_PARENT_EXISTING_CONFIG||{};
 const enabled=cfg.enabled===true&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(cfg.endpoint||'');
 const $=id=>document.getElementById(id);
 const el=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=String(value);return node;};
-let requestId=0, children=[], nativeOnly=false, activeIndex=0;
+let requestId=0, children=[], nativeOnly=false, activeIndex=0, tunggakan2026=null;
 let activeLookup=null, checkStatus='reauth', promptOpen=false;
 const normalEmail=value=>String(value||'').trim().toLowerCase();
 
@@ -259,7 +259,7 @@ async function lookup(email,pin){
      result.children.some(child=>!child||typeof child!=='object'||Array.isArray(child))){
    return {status:'unavailable'};
   }
-  return {status:'verified',children:result.children,guardianName:result.guardianName,referral:result.referral};
+  return {status:'verified',children:result.children,guardianName:result.guardianName,referral:result.referral,tunggakan2026:result.tunggakan2026||null};
  }catch(_){
   return {status:ctrl.signal.aborted?'timeout':'unavailable'};
  }finally{
@@ -544,11 +544,62 @@ function eventCard(key,registration,first,child,created){
  return card;
 }
 
+// Banner tunggakan yuran 2026 (data daripada pelayan selepas login disahkan; baca sahaja).
+function buildTunggakanBanner(){
+ const t=tunggakan2026;
+ if(!t||!Array.isArray(t.anak)||!t.anak.length||!(Number(t.jumlahRM)>0))return null;
+ if(!document.getElementById('upkk-t26-style')){
+  const st=document.createElement('style');st.id='upkk-t26-style';
+  st.textContent=`#upkk-t26{position:relative;margin:14px 0 18px;padding:18px 18px 16px;border-radius:20px;color:#5a1a10;
+ background:linear-gradient(150deg,#fff6e0 0%,#ffe1d6 60%,#ffd0c2 100%);border:1px solid #f2b8a4;
+ box-shadow:0 2px 0 #fff inset,0 -5px 0 #f3c2b2 inset,0 18px 34px -16px rgba(150,40,20,.55);transform-origin:top center;animation:upkkT26In .6s cubic-bezier(.2,1.2,.35,1) both}
+#upkk-t26 *{color:#5a1a10}
+#upkk-t26 .t26-top{display:flex;align-items:center;gap:12px}
+#upkk-t26 .t26-ico{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:24px;color:#fff;
+ background:radial-gradient(circle at 30% 25%,#ffb199,#d9472b 70%);box-shadow:0 8px 14px -6px rgba(0,0,0,.35),inset 0 3px 0 rgba(255,255,255,.35),inset 0 -4px 0 rgba(0,0,0,.18);animation:upkkT26Pulse 2.4s ease-in-out infinite}
+#upkk-t26 h3{margin:0;font-size:16px;font-weight:800;color:#8a2412}
+#upkk-t26 .t26-amt{font-size:26px;font-weight:900;color:#b3261e;line-height:1.1}
+#upkk-t26 ul{margin:12px 0 4px;padding:0;list-style:none}
+#upkk-t26 li{background:rgba(255,255,255,.75);border-radius:12px;padding:8px 11px;margin:6px 0;font-size:13px;line-height:1.45}
+#upkk-t26 li b{color:#5a1a10}
+#upkk-t26 .t26-chip{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#fde2de;color:#a8321f;margin:3px 3px 0 0}
+#upkk-t26 .t26-note{font-size:12.5px;margin:8px 0 12px;line-height:1.5}
+#upkk-t26 .t26-btn{width:100%;border:0;border-radius:14px;padding:12px 14px;font-weight:800;font-size:15px;cursor:pointer;color:#fff;
+ background:linear-gradient(180deg,#e2553a,#b3261e);box-shadow:0 5px 0 #7d150e,0 10px 18px -6px rgba(125,21,14,.55);transition:transform .12s}
+#upkk-t26 .t26-btn:active{transform:translateY(3px)}
+@keyframes upkkT26In{0%{opacity:0;transform:perspective(900px) rotateX(-22deg) translateY(-10px)}100%{opacity:1;transform:none}}
+@keyframes upkkT26Pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){#upkk-t26,#upkk-t26 *{animation:none!important}}`;
+  document.head.append(st);
+ }
+ const box=el('section');box.id='upkk-t26';box.setAttribute('role','alert');
+ const top=el('div');top.className='t26-top';
+ const ico=el('div','!');ico.className='t26-ico';
+ const head=el('div');head.append(el('h3','Tunggakan Yuran Sesi 2026'));
+ const amt=el('div','RM'+Number(t.jumlahRM).toLocaleString('ms-MY'));amt.className='t26-amt';head.append(amt);
+ top.append(ico,head);box.append(top);
+ const ul=el('ul');
+ t.anak.forEach(a=>{
+  const li=el('li');const b=el('b',String(a.nama||'Murid'));li.append(b,document.createTextNode(' · RM'+Number(a.rm||0)));
+  const chips=el('div');(a.bulan||[]).forEach(m=>{const c=el('span',String(m));c.className='t26-chip';chips.append(c);});
+  li.append(chips);ul.append(li);
+ });
+ box.append(ul);
+ const note=el('p','Mohon kemas kini eBayar bagi setiap bulan di atas (satu bulan satu slip) melalui kad bulan Sesi 2026. Abaikan jika bayaran baru dihantar dan sedang disemak.');note.className='t26-note';box.append(note);
+ if(!nativeOnly&&typeof S!=='undefined'&&S.user?.anak?.length){
+  const btn=el('button','Buka Kad Bulan Sesi 2026');btn.type='button';btn.className='t26-btn';
+  btn.addEventListener('click',()=>{show2026();window.scrollTo({top:0,behavior:'smooth'});});
+  box.append(btn);
+ }
+ return box;
+}
+
 function render2027(){
  const section=ensureSection();if(!section)return;
  section.hidden=typeof S==='undefined'||S.paymentSession!=='2027';
  section.replaceChildren();
  section.append(el('h2','Dashboard Parent · Sesi 2027'));
+ const banner=buildTunggakanBanner();if(banner)section.append(banner);
  const note=el('p','Pendaftaran dan bayaran bulan pertama mengikut rekod yang disahkan. Status yuran bulan lain hanya dipaparkan apabila tersedia.');
  note.className='native-note';section.append(note);
  if(children.length>1){
@@ -658,7 +709,7 @@ async function afterLegacyLogin(email,pin,open2027=false){
 
  checkStatus=result.status;
  if(result.status==='verified'){
-  children=result.children;
+  children=result.children;tunggakan2026=result.tunggakan2026||null;
   renderReferral(result.referral);
   saveEligibleIndices(eligibleLegacyIndices(children),nativeOtherChildEligible(children));
   activeIndex=0;
@@ -683,7 +734,7 @@ async function tryNativeOnly(email,pin){
  if(result.status!=='verified')return result.status;
 
  try{sessionStorage.removeItem('upkk_session');localStorage.removeItem('upkk_session');}catch(_){}
- children=result.children;
+ children=result.children;tunggakan2026=result.tunggakan2026||null;
  nativeOnly=true;
  activeIndex=0;
  const guardian=String(result.guardianName||children[0]?.guardianName||'').trim();
