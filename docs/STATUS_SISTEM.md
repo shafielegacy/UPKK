@@ -21,7 +21,7 @@ Semakan repo, kedua-dua projek GAS dan portal live (termasuk dashboard Admin).
 QA:
 - PASS: log masuk Admin (Google) dan dashboard sesi 2026 serta 2027 dimuatkan.
 - PASS: skrin Jemputan WhatsApp 2027 dimuatkan dan status dibaca (penghantaran tidak diuji).
-- NOT VERIFIED: job AutoCrat untuk resit bulanan 2027.
+- PASS: job AutoCrat resit bulanan 2027 aktif; PDF dijana dan e-mel dihantar kepada penjaga (trigger masa).
 - NOT VERIFIED: data lama dalam tab admin (spreadsheet tidak dibuka).
 
 
@@ -51,7 +51,7 @@ QA:
 Disahkan dalam audit 29 Dis 2026.
 
 Fungsi belum siap:
-1. Resit 2027 untuk parent: parent hanya nampak nombor resit; butang Resit hanya untuk sesi 2026. Tiada slip atau PDF.
+1. Resit 2027 dalam dashboard parent: PDF resit sudah dijana dan di-e-mel oleh AutoCrat "UPKK SL Native eBayar" (disahkan), tetapi dashboard parent hanya papar nombor resit; butang Resit hanya untuk sesi 2026. Perlu pautan muat turun resit 2027.
 2. Resit untuk keluarga yang berkongsi e-mel kelas: perlu e-mel berasingan dahulu.
 3. Log masuk Google untuk parent: tunggu e-mel penjaga dibetulkan.
 4. Admin sesi 2026: Pengurusan Murid dan Scan Duplikat MyKid masih terkunci (bergantung pada pengesahan Admin OTP lama); perlu disambung kepada log masuk Admin Google.
