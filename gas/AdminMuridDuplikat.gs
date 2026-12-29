@@ -140,12 +140,3 @@ function pagesAdminMurid2026Post_(body) {
   } catch (_) {return deny();}
 }
 
-/** QA SEMENTARA dari editor (baca sahaja). BUANG selepas QA. */
-function amdQaTemp() {
-  const a = a26SenaraiCore_();
-  const d6 = amdDuplikatCore_('2026'), d7 = amdDuplikatCore_('2027');
-  Logger.log(JSON.stringify({senarai: {ok: a.success, msg: a.message, jumlah: a.jumlah, adaTunggakan: a.adaTunggakan, rm: a.jumlahTunggakanRM,
-    contoh: a.murid && a.murid.slice(0, 2).map(m => ({b: m.bulan.map(x => x.s).join(''), belum: m.belum, st: m.statusDaftar}))},
-    dup2026: {ok: d6.success, msg: d6.message, diperiksa: d6.diperiksa, total: d6.total, tiada: d6.tiadaMykid && d6.tiadaMykid.length},
-    dup2027: {ok: d7.success, msg: d7.message, diperiksa: d7.diperiksa, total: d7.total, tiada: d7.tiadaMykid && d7.tiadaMykid.length}}));
-}
