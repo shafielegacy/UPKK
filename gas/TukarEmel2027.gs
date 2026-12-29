@@ -167,10 +167,3 @@ function pagesTukarEmel2027Post_(body) {
   } catch (_) {return deny();}
 }
 
-/** QA SEMENTARA dari editor (read-only). BUANG selepas QA. */
-function te27QaPreviewTemp() {
-  const email = PropertiesService.getScriptProperties().getProperty('UPKK_NATIVE_EDAFTAR_TEST_EMAIL') || '';
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const scan = te27Scan_(ss, email);
-  Logger.log(JSON.stringify({missing: scan.missing, total: scan.total, perTab: te27Summary_(scan), family: te27Family_(ss, email)}));
-}
