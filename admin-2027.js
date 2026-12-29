@@ -926,7 +926,7 @@
    canvases.forEach((c,i)=>{
      const pid=3+i*3,iid=pid+1,cid=pid+2;
      const jpeg=Uint8Array.from(atob(c.toDataURL('image/jpeg',.92).split(',')[1]),x=>x.charCodeAt(0));
-     obj(pid,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im 4 0 R >> >> /Contents '+cid+' 0 R >>'.replace('/Im 4 0 R','/Im '+iid+' 0 R'));
+     obj(pid,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im '+iid+' 0 R >> >> /Contents '+cid+' 0 R >>');
      offsets[iid]=length;
      add(iid+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n');
      add(jpeg);add('\nendstream\nendobj\n');
