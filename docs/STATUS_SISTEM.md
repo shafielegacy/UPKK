@@ -15,6 +15,21 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 
 ## Log perubahan
 
+### 29 Dis 2026: Fasa 1 (keselamatan & kemas)
+- `v2-portal.html` dan 5 fail JS yang hanya digunakannya dibuang dari branch Pages; redirect `?v2=1` dibuang; cache SW dinaikkan ke 20261229. LIVE di `pages/frontend-v1.34` (commit 2d93fd6). Rollback: aa6b17a.
+- Kolum PASSWORD tab admin: tidak dibaca oleh Legacy V70. Native masih ada laluan login kata laluan Admin, tetapi disekat dalam mod PRODUCTION. Kolum akan dibuang selepas laluan OTP/kata laluan Admin dibuang dari kod.
+- Fail QA dalam HEAD GAS Legacy TIDAK dibuang: Code.gs HEAD bergantung padanya, dan trigger `onEbayarUPKKSubmit` berjalan atas HEAD.
+
+Keputusan Burn:
+- Admin: Google sign-in sahaja. OTP dan kata laluan Admin akan dibuang selepas Google sign-in stabil.
+- Parent: kekal e-mel + 6 digit telefon buat masa ini. Google sign-in parent dirancang kemudian (lihat Tertunggak).
+
+QA:
+- PASS: `v2-portal.html` kini 404; `?v2=1` kekal di portal biasa; tiada ralat console.
+- PASS: log masuk Admin dan dashboard selepas perubahan.
+- PASS: 2 ujian dalam repo.
+- FAIL (berulang): popup Google Admin kadang-kadang tersangkut atau terbatal; borang OTP muncul sebagai sandaran.
+
 ### 29 Dis 2026: Audit fungsi (read-only, tiada perubahan kod)
 Semakan repo, kedua-dua projek GAS dan portal live (termasuk dashboard Admin).
 
@@ -53,15 +68,19 @@ Disahkan dalam audit 29 Dis 2026.
 Fungsi belum siap:
 1. Resit 2027 dalam dashboard parent: PDF resit sudah dijana dan di-e-mel oleh AutoCrat "UPKK SL Native eBayar" (disahkan), tetapi dashboard parent hanya papar nombor resit; butang Resit hanya untuk sesi 2026. Perlu pautan muat turun resit 2027.
 2. Resit untuk keluarga yang berkongsi e-mel kelas: perlu e-mel berasingan dahulu.
-3. Log masuk Google untuk parent: tunggu e-mel penjaga dibetulkan.
+3. Log masuk Google untuk parent, ikut susunan:
+   a. Butang "Tukar E-mel Penjaga" dalam Admin (kemas kini semua tab serentak, dengan log; sahkan permintaan dari nombor telefon dalam rekod).
+   b. Tukar e-mel bukan Gmail dan rekod yang guna e-mel founder kepada Gmail penjaga sendiri.
+   c. Google sign-in parent (QA dahulu), cara lama kekal sebagai sandaran 2 minggu.
+   d. Matikan cara lama.
 4. Admin sesi 2026: Pengurusan Murid dan Scan Duplikat MyKid masih terkunci (bergantung pada pengesahan Admin OTP lama); perlu disambung kepada log masuk Admin Google.
 5. Admin sesi 2027: tiada menu Scan Duplikat MyKid (semakan MyKid semasa eDaftar sudah ada).
 
 Kemas dan buang:
-6. `v2-portal.html` masih live di branch Pages `pages/frontend-v1.34` (sudah tiada di `master`), termasuk redirect `?v2=1` dalam `index.html`. Buang kedua-duanya bersama.
-7. HEAD projek GAS Legacy masih ada fail QA sahaja (Part 8B/8C/8D, Native eBayar QA, Native eDaftar QA). V70 tidak terjejas kerana dipin, tetapi fail ini perlu dibuang atau diasingkan sebelum sebarang deploy HEAD.
+6. Admin: buang laluan OTP dan kata laluan selepas Google sign-in stabil (siasat popup Google yang tersangkut dahulu), kemudian buang kolum PASSWORD.
+7. HEAD GAS Legacy masih ada fail QA dan Code.gs berbeza daripada V70. Jangan deploy HEAD. Trigger eBayar 2026 bergantung pada HEAD; kemaskan hanya selepas tunggakan 2026 selesai.
 8. Graf Kutipan sesi 2026 memaparkan Dis 2026, sedangkan Dis 2026 dikira sesi 2027.
-9. Kemas data lama dalam tab admin (perlu disahkan tidak lagi digunakan).
+9. Data lama tab admin = kolum PASSWORD lama (disahkan); dibuang bersama item 6. Kolum EMAIL kekal sebagai senarai Admin yang dibenarkan.
 
 ## Peraturan kerja
 - Baca fail ini dan README sebelum ubah kod.
