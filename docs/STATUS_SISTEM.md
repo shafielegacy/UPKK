@@ -8,7 +8,7 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 
 | Komponen | Lokasi | Catatan |
 | --- | --- | --- |
-| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit 834b879) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
+| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit c851027) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
 | Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70. Trigger eBayar 2026 berjalan atas HEAD |
 | Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V45 | Satu deployment aktif sahaja. Rollback ikut log di bawah |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
@@ -35,6 +35,12 @@ Ujian: `node tests/<fail>.test.js` (mock spreadsheet; tidak menyentuh data seben
 - Sebahagian rekod 2027 menggunakan e-mel peribadi pengasas; rekod tersebut perlu ditukar ke e-mel penjaga sebenar sebelum Google sign-in parent.
 
 ## Log perubahan
+
+### 29 Dis 2026 (malam, akhir): Menu hamburger + popup Muat Versi Baru (LIVE, frontend c851027)
+- **Telefon/iPad (<1100px):** togol Sesi 2026|2027 dan butang **☰ Menu** dalam header Admin; bar menu mendatar disorok. ☰ buka laci dari kiri (animasi), 13 menu menegak dengan ikon, tutup bila pilih menu / ✕ / tekan luar / Esc. Label butang tunjuk menu semasa. Nav asal dipindah (handler kekal). PC: sidebar tidak berubah.
+- **Popup "Muat Versi Baru"** (semua pengguna: parent & Admin) di tengah skrin bila service worker baharu mengambil alih; butang Muat Versi Baru (reload) / Nanti dahulu. Tidak muncul pada pemasangan pertama. App semak versi baharu bila dibuka semula dari latar belakang. Pengguna yang masih guna index lama akan dapat popup ini mulai kemas kini seterusnya.
+- QA: PASS (kotak selebar telefon 412px dalam Chrome): laci 13 menu, bar mendatar tersorok, popup versi baharu muncul sebenar semasa ujian. NOT VERIFIED: peranti fizikal iPad/telefon oleh Burn.
+- Rollback: frontend 1bb9c73.
 
 ### 29 Dis 2026 (malam): Admin Google sahaja (LIVE, Native V52, frontend 834b879)
 - Laluan OTP e-mel Admin (`requestAdminV2Otp`, `verifyAdminV2Otp`) dibuang daripada router `pagesAdminNativeV2ProductionPost_`; fungsi itu kini terus menolak.
@@ -190,7 +196,7 @@ Siap hari ini: Tukar E-mel Penjaga, Pengurusan Murid 2026, Scan Duplikat 2026/20
 Seterusnya (ikut keutamaan):
 1. ✅ **Fungsi pengasas dalam Admin** (29 Dis malam). Baki: QA UI oleh Burn + rekod tunai pertama.
 2. ✅ **Admin:** OTP dan kata laluan ditutup, nilai PASSWORD dikosongkan (29 Dis malam).
-   - Disimpan untuk sesi akan datang: banner **"Muat Versi Baru"** untuk parent (macam SPKM/eOuting) — muncul bila versi baru aktif, refresh hanya bila parent tekan; tidak muncul pada pemasangan pertama.
+   - ✅ Popup "Muat Versi Baru" siap (29 Dis malam).
 3. **Google sign-in parent:**
    a. ✅ menu Tukar E-mel.
    b. Tukar baki e-mel bermasalah (Yahoo, @moe.gov.my, @dvs.gov.my, rekod guna e-mel Syafie Legacy / pengasas) — senarai WhatsApp telah dihantar kepada parent 29 Dis 2026.
