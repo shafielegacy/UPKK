@@ -15,6 +15,20 @@ function kpa27Phone_(v) {
   return /^601\d{8,9}$/.test(d) ? d : '';
 }
 
+/** Beberapa gaya ayat supaya mesej tidak serupa (kurangkan risiko nombor disekat WhatsApp). */
+function kpa27Mesej_(i, penjaga, anak, bulan, rm) {
+  const tp = 'Tuan/Puan' + (penjaga ? ' ' + penjaga : '');
+  const log = KPA27_PORTAL_ + ' (e-mel berdaftar + 6 digit terakhir no. telefon)';
+  const t = [
+    'Assalamualaikum ' + tp + ', semoga sihat sekeluarga. Kafa & UPKK Syafie Legacy ingin memaklumkan yuran bulan ' + bulan + ' bagi ' + anak + ' belum direkodkan (RM' + rm + '). Log masuk di ' + log + ', kemudian tekan "Bayar". Abaikan jika sudah selesai. Terima kasih atas kerjasama.',
+    'Salam ' + tp + '. Rekod kami menunjukkan yuran ' + bulan + ' untuk ' + anak + ' (RM' + rm + ') masih belum diterima. Bayaran boleh dibuat melalui dashboard di ' + log + ' dengan menekan "Bayar". Jika sudah membayar, mohon abaikan mesej ini. Jazakallahu khairan.',
+    'Assalamualaikum ' + tp + '. Sekadar peringatan mesra daripada Kafa & UPKK Syafie Legacy: yuran ' + anak + ' bagi ' + bulan + ' berjumlah RM' + rm + ' belum direkodkan dalam sistem. Sila log masuk di ' + log + ' dan tekan "Bayar". Terima kasih, semoga dipermudahkan urusan.',
+    'Salam sejahtera ' + tp + '. Kafa & UPKK Syafie Legacy memaklumkan yuran bulanan ' + bulan + ' (' + anak + ', RM' + rm + ') belum dikemas kini. Mohon jelaskan melalui ' + log + ', menu "Bayar". Abaikan sekiranya bayaran telah dibuat. Terima kasih.',
+    'Assalamualaikum ' + tp + ', semoga dalam keadaan baik. Untuk makluman, yuran ' + bulan + ' bagi ' + anak + ' (RM' + rm + ') belum kami terima. Bayaran boleh dibuat di ' + log + ' dengan menekan "Bayar". Jika sudah selesai, harap maaf dan terima kasih.'
+  ];
+  return t[i % t.length];
+}
+
 function kpa27Status(token) {
   try {rf27AdminAuth_(token);} catch (e) {return {success: false, message: e.message};}
   try {
@@ -63,13 +77,9 @@ function kpa27Senarai2027(token, bulan) {
       if (!f.phone) f.phone = kpa27Phone_(row[nh.phone_text]);
     });
     const label = r.label;
-    const items = Object.keys(fam).map(k => {
+    const items = Object.keys(fam).sort().map((k, i) => {
       const f = fam[k];
-      const mesej = 'Assalamualaikum Tuan/Puan' + (f.penjaga ? ' ' + f.penjaga : '') + ', semoga sihat sekeluarga. ' +
-        'Kafa & UPKK Syafie Legacy ingin memaklumkan yuran bulan ' + label + ' bagi ' + f.anak.join(', ') +
-        ' belum direkodkan (RM' + f.jumlahRM + '). Log masuk di ' + KPA27_PORTAL_ +
-        ' guna e-mel berdaftar dan 6 digit terakhir no. telefon, kemudian tekan "Bayar". ' +
-        'Abaikan jika sudah selesai. Terima kasih atas kerjasama.';
+      const mesej = kpa27Mesej_(i, f.penjaga, f.anak.join(', '), label, f.jumlahRM);
       return {penjaga: f.penjaga, anak: f.anak, jumlahRM: f.jumlahRM, phone: f.phone, mesej: mesej};
     }).sort((a, b) => a.penjaga.localeCompare(b.penjaga));
     return {success: true, bulan: bulan, label: label, items: items, tanpaTelefon: items.filter(x => !x.phone).length};
