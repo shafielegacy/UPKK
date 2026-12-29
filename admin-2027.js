@@ -69,6 +69,7 @@
   ['murid','Pengurusan Murid'],
   ['profil','Profil Murid'],
   ['bayaran','Senarai Bayaran'],
+  ['tunai','Bayaran Tunai'],
   ['duplikat','Scan Duplikat MyKid'],
   ['laporan','Laporan Bulanan'],
   ['kempen','Kempen WhatsApp'],
@@ -133,6 +134,8 @@
    for(const year of ['2026','2027'])put(year,'duplikat',buildDuplikatSection(year));
    for(const year of ['2026','2027'])put(year,'laporan',buildLaporanSection(year));
    for(const year of ['2026','2027'])put(year,'kempen',buildKempenSection(year));
+   put('2027','tunai',buildTunaiSection());
+   {const m=el('p','Rekod bayaran tunai hanya untuk sesi 2027. Rekod 2026 kekal melalui Google Form sedia ada.');m.className='upkk-admin-note';put('2026','tunai',m);}
    // Do not expose the old MyKid scan API button.
    if(oldScan){oldScan.hidden=true;oldScan.style.display='none';}
    const nativeLogout=$('native-admin-logout');if(nativeLogout)nativeLogout.remove();
@@ -177,6 +180,7 @@
    if(!token||!adminPanes)return;
    activeMenu=navItems.some(([key])=>key===name)?name:'dashboard';
    if(activeMenu==='kempen'&&activeYear==='2026')void loadKempen2026();
+   if(activeMenu==='tunai'&&activeYear==='2027')void loadTunaiAnak();
    if(activeMenu==='profil'){const sec=$('amd-profil'),pane=adminPanes[activeYear+'-profil'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);setTimeout(()=>$('amd-profil-q')?.focus(),50);}
    if(activeMenu==='log'){const sec=$('amd-log'),pane=adminPanes[activeYear+'-log'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);void loadLog();}
    if(activeMenu==='emel'){const sec=$('native-admin-tukaremel'),pane=adminPanes[activeYear+'-emel'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);}
@@ -1001,6 +1005,94 @@
      out.append(link);link.click();
      setTimeout(()=>URL.revokeObjectURL(link.href),10*60000);
    }catch(e){out.append(el('p','PDF tidak dapat dijana. Cuba semula.','amd-meta'));}
+ }
+ /* ---------- Rekod Bayaran Tunai 2027 (MENULIS DATA; kawalan duplikat di pelayan) ---------- */
+ let btBusy=false,btAnak=null,btQuote=null,btLocked=false;
+ async function btRpc(fn,args){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),60000);
+   try{
+     const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesBayaranTunai2027',rpc:fn,args}),mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok)throw new Error('x');
+     return await response.json();
+   }catch(_){return {success:false,network:true,message:'Sambungan pentadbir tidak tersedia.'};}
+   finally{clearTimeout(timeout);}
+ }
+ function btToday(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'});}
+ function buildTunaiSection(){
+   amdStyle();
+   const box=el('section',undefined,'amd-box');box.id='amd-tunai';
+   box.append(Object.assign(el('p','Rekod bayaran yuran bulanan sesi 2027 yang dibayar secara tunai. Sistem semak dahulu: bulan mesti belum dibayar dan tiada bayaran menunggu semakan. Amaun ikut kadar sistem (tidak ditaip). Resit dijana oleh sistem resit sedia ada.'),{className:'upkk-admin-note'}));
+   const g=el('div');g.style.cssText='display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:12px 0';
+   const lab=(t,c)=>{const l=el('label');l.style.cssText='display:grid;gap:5px;font-size:13px;font-weight:700;color:#173b2e';l.append(el('span',t),c);return l;};
+   const q=el('input',undefined,'form-inp');q.type='search';q.id='amd-bt-q';q.placeholder='Taip nama murid…';q.oninput=btFill;
+   const sel=el('select',undefined,'form-inp');sel.id='amd-bt-anak';sel.onchange=btReset;
+   const bln=el('select',undefined,'form-inp');bln.id='amd-bt-bulan';lbMonths('2027').forEach(([v,t])=>{const o=el('option',t);o.value=v;bln.append(o);});bln.onchange=btReset;
+   const tk=el('input',undefined,'form-inp');tk.type='date';tk.id='amd-bt-tarikh';tk.min='2026-12-01';tk.max=btToday();tk.value=btToday();
+   const nt=el('input',undefined,'form-inp');nt.id='amd-bt-nota';nt.maxLength=120;nt.placeholder='Contoh: bayar kepada ustaz';
+   g.append(lab('1. Cari murid',q),lab('2. Pilih murid',sel),lab('3. Bulan yuran',bln),lab('4. Tarikh bayar',tk),lab('Catatan (pilihan)',nt));
+   box.append(g);
+   box.append(makeButton('🔍 Semak bulan ini','amd-bt-semak',()=>btSemak()));
+   const out=el('div');out.id='amd-bt-out';out.style.marginTop='12px';box.append(out);
+   return box;
+ }
+ function btReset(){btQuote=null;const o=$('amd-bt-out');if(o&&!btLocked)o.replaceChildren();}
+ function btFill(){
+   const sel=$('amd-bt-anak');if(!sel)return;sel.replaceChildren();
+   if(!btAnak){const o=el('option','Memuatkan…');o.value='';sel.append(o);return;}
+   const q=String($('amd-bt-q')?.value||'').trim().toLowerCase();
+   const rows=btAnak.filter(x=>!q||x.nama.toLowerCase().includes(q)||x.penjaga.toLowerCase().includes(q));
+   const o0=el('option',rows.length+' murid — pilih');o0.value='';sel.append(o0);
+   rows.slice(0,200).forEach(x=>{const o=el('option',x.nama+(x.tahun?' (T'+x.tahun+')':'')+' · '+x.penjaga);o.value=x.id;sel.append(o);});
+   if(rows.length===1)sel.value=rows[0].id;
+   btReset();
+ }
+ async function loadTunaiAnak(){
+   if(btAnak||btBusy||!token)return;
+   const session=token;btBusy=true;btFill();
+   const r=await btRpc('anak',[session]);btBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
+   if(!r.success){const o=$('amd-bt-out');if(o)o.replaceChildren(el('p',r.message||'Senarai murid tidak tersedia.','amd-meta'));return;}
+   btAnak=r.items||[];btFill();
+ }
+ async function btSemak(){
+   if(btBusy||btLocked||!token)return;
+   const id=$('amd-bt-anak')?.value,bulan=$('amd-bt-bulan')?.value,out=$('amd-bt-out');
+   if(!id){out.replaceChildren(el('p','Pilih murid dahulu.','amd-meta'));return;}
+   const session=token;btBusy=true;out.replaceChildren(el('p','Menyemak…','amd-meta'));
+   const r=await btRpc('quote',[session,id,bulan]);btBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
+   if(!r.success){out.replaceChildren(el('p',r.message||'Semakan gagal.','amd-meta'));return;}
+   btQuote={id,bulan,q:r};out.replaceChildren();
+   const c=el('article',undefined,'amd-card');
+   c.append(el('span',r.bolehRekod?'Boleh direkod':r.status,r.bolehRekod?'amd-owe':'amd-ok'));
+   c.append(el('h4',r.nama));
+   c.append(el('p','Penjaga: '+(r.penjaga||'—')+' · Bulan: '+r.bulan+' '+r.tahun+' · Status: '+r.status+(r.bolehRekod?' · Amaun: RM'+r.amaun:''),'amd-meta'));
+   if(r.bolehRekod)c.append(makeButton('💵 Rekod Bayaran Tunai RM'+r.amaun,'amd-bt-rekod',()=>btRekod()));
+   else c.append(el('p','Tiada tindakan diperlukan untuk bulan ini.','amd-meta'));
+   out.append(c);
+ }
+ async function btRekod(){
+   if(btBusy||btLocked||!token||!btQuote)return;
+   const {id,bulan,q}=btQuote,tarikh=$('amd-bt-tarikh')?.value||'',nota=String($('amd-bt-nota')?.value||'').trim();
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(tarikh)||tarikh>btToday()||tarikh<'2026-12-01'){void upkkModal({type:'error',title:'Tarikh tidak sah',text:'Pilih tarikh bayar antara 1/12/2026 dan hari ini.'});return;}
+   const yes=await upkkModal({type:'confirm',title:'Rekod bayaran tunai?',rows:[['Murid',q.nama],['Bulan',q.bulan+' '+q.tahun],['Amaun','RM'+q.amaun],['Tarikh bayar',tarikh],['Catatan',nota||'—']],note:'Rekod ini terus berstatus SELESAI dan nombor resit dikeluarkan. Pastikan wang tunai sudah diterima.',ok:'Ya, rekod',cancel:'Batal'});
+   if(!yes||!token)return;
+   const session=token;btBusy=true;
+   const btn=$('amd-bt-rekod');if(btn)btn.disabled=true;
+   upkkModal({type:'loading',title:'Merekod bayaran…',text:'Jangan tutup halaman ini.'});
+   const r=await btRpc('rekod',[session,id,bulan,tarikh,q.amaun,nota]);
+   btBusy=false;
+   if(session===token&&handleExpiredAdmin(r,session))return;
+   if(r.success){
+     btQuote=null;
+     void upkkModal({type:'success',title:'Bayaran tunai direkod',rows:[['Murid',r.nama],['Bulan',r.bulan+' '+r.tahun],['Amaun','RM'+r.amaun],['No. resit',r.noResit]],note:'Resit PDF akan dijana oleh sistem resit sedia ada dan muncul dalam dashboard penjaga.'});
+     const o=$('amd-bt-out');if(o)o.replaceChildren(el('p','✓ Direkod: '+r.nama+' · '+r.bulan+' '+r.tahun+' · '+r.noResit,'amd-meta'));
+   }else if(r.uncertain||r.network){
+     btLocked=true;
+     void upkkModal({type:'error',title:'Status belum pasti',text:'JANGAN rekod semula. Semak Profil Murid atau tab NATIVE_EBAYAR dahulu, kemudian muat semula halaman.'});
+     const o=$('amd-bt-out');if(o)o.replaceChildren(el('p','⚠ Status rekod belum pasti. Butang dikunci sehingga halaman dimuat semula.','amd-meta'));
+   }else{
+     if(btn)btn.disabled=false;
+     void upkkModal({type:'error',title:'Tidak direkod',text:r.message||'Rekod gagal.'});
+   }
  }
  /* ---------- Kempen WhatsApp dalam Admin (sistem tidak menghantar; Admin tekan Hantar sendiri) ---------- */
  let kpBusy=false,kp26=null;
