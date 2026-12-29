@@ -1940,10 +1940,21 @@
 #page-admin .upkk-ses-tog button.active{color:#12352a;background:linear-gradient(180deg,#ffeab0,#e9bc59);box-shadow:0 3px 0 #a9791f,0 6px 12px -6px rgba(0,0,0,.5)}
 #page-admin .upkk-ses-tog button:active{transform:translateY(2px)}
 @media(min-width:1100px){#page-admin .adm-tab-bar{bottom:92px!important}}
-@media(max-width:1099px){#page-admin #native-admin-session-dock.in-bar{width:auto!important;min-width:190px;margin:0 8px 0 0!important}}`;
+#page-admin #native-admin-session-dock.in-hdr{position:relative!important;z-index:1!important;display:flex!important;left:auto!important;bottom:auto!important;width:100%!important;max-width:250px!important;margin:12px 0 0!important;padding:0!important}
+#page-admin #native-admin-session-dock.in-hdr .upkk-ses-tog button{padding:7px 6px;font-size:12.5px}`;
      document.head.append(st);
    }
-   pickerBar.prepend(sessionDock);
+   // Desktop: atas sidebar. Telefon/tablet: dalam header (bawah "Admin UPKK") supaya menu mendatar tidak terhimpit.
+   const hdr=$('page-admin')?.querySelector('.adm-hdr');
+   const mq=window.matchMedia('(max-width:1099px)');
+   const placeDock=()=>{
+     const mobile=mq.matches&&!!hdr;
+     sessionDock.classList.toggle('in-bar',!mobile);sessionDock.classList.toggle('in-hdr',mobile);
+     if(mobile){if(sessionDock.parentNode!==hdr)hdr.append(sessionDock);}
+     else if(sessionDock.parentNode!==pickerBar||pickerBar.firstChild!==sessionDock)pickerBar.prepend(sessionDock);
+   };
+   placeDock();
+   try{mq.addEventListener('change',placeDock);}catch(_){try{mq.addListener(placeDock);}catch(__){}}
    // Native OTP backend does not authorise the old Legacy-specific tools.
    for(const name of ['murid','senarai','sync']){
      const tab=$('admin-tabBtn-'+name);
