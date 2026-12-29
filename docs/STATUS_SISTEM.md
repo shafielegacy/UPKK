@@ -10,10 +10,24 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 | --- | --- | --- |
 | Portal (frontend) | GitHub Pages, repo ini | Link parent tidak berubah |
 | Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70 |
-| Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V39 | Satu deployment aktif sahaja |
+| Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V41 | Satu deployment aktif sahaja |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
 
 ## Log perubahan
+
+### 29 Dis 2026: Tukar E-mel Penjaga (LIVE)
+- Menu baharu Admin **✉ Tukar E-mel**: Semak (penjaga, murid, 4 digit akhir telefon, kiraan per tab) → Tukar.
+- Tukaran serentak dalam 17 tab: DAFTAR UPKK, 12 tab yuran 2026, NATIVE_EDAFTAR_2027, NATIVE_EBAYAR, REFERRAL_2027, REFERRAL_KOD_2027.
+- Kawalan: Admin sahaja; e-mel baharu mesti Gmail; disekat jika e-mel baharu milik penjaga lain; lock; semakan selepas simpan; pulih automatik jika gagal; log dalam tab `TUKAR_EMEL_LOG`.
+- E-mel pengesahan HTML (header UPKK) ke e-mel baharu + notis keselamatan ke e-mel lama.
+- Popup 3D beranimasi untuk sahkan, menyimpan, berjaya dan ralat.
+- Peraturan: tukar hanya jika permintaan dari nombor telefon dalam rekod (semak 4 digit akhir).
+- GAS: V40 (fungsi), V41 (e-mel pengesahan). Rollback: V40, V39. Frontend LIVE commit 8e949ac (rollback 2d93fd6).
+
+QA:
+- PASS: ujian A (e-mel milik keluarga lain disekat), B (tukar 5 rekod), C (pulih; 95 baris sama 100% dengan snapshot asal).
+- PASS: tukaran sebenar pertama (penjaga e-mel bukan Gmail) dengan kedua-dua e-mel dihantar.
+- Perlu diperbaiki: Semak/Tukar mengambil ±20–25 saat.
 
 ### 29 Dis 2026: Fasa 1 (keselamatan & kemas)
 - `v2-portal.html` dan 5 fail JS yang hanya digunakannya dibuang dari branch Pages; redirect `?v2=1` dibuang; cache SW dinaikkan ke 20261229. LIVE di `pages/frontend-v1.34` (commit 2d93fd6). Rollback: aa6b17a.
@@ -69,7 +83,7 @@ Fungsi belum siap:
 1. Resit 2027 dalam dashboard parent: PDF resit sudah dijana dan di-e-mel oleh AutoCrat "UPKK SL Native eBayar" (disahkan), tetapi dashboard parent hanya papar nombor resit; butang Resit hanya untuk sesi 2026. Perlu pautan muat turun resit 2027.
 2. Resit untuk keluarga yang berkongsi e-mel kelas: perlu e-mel berasingan dahulu.
 3. Log masuk Google untuk parent, ikut susunan:
-   a. Butang "Tukar E-mel Penjaga" dalam Admin (kemas kini semua tab serentak, dengan log; sahkan permintaan dari nombor telefon dalam rekod).
+   a. ✅ SIAP 29 Dis 2026: menu Tukar E-mel dalam Admin.
    b. Tukar e-mel bukan Gmail dan rekod yang guna e-mel founder kepada Gmail penjaga sendiri.
    c. Google sign-in parent (QA dahulu), cara lama kekal sebagai sandaran 2 minggu.
    d. Matikan cara lama.
