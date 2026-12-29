@@ -4041,7 +4041,8 @@ function renderChart(perBulan, currentMonthNum) {
   const sec    = $('adm-chart-sec');
   const canvas = $('adm-chart');
   if (!sec || !canvas) return;
-  const n    = currentMonthNum || 6;
+  // Sesi 2026 tamat pada November; Dis 2026 dikira sesi 2027.
+  const n    = Math.min(currentMonthNum || 6, 11);
   const data = (perBulan || []).slice(0, n);
   if (!data.length) return;
   sec.style.display  = 'block';
