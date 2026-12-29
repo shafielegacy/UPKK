@@ -178,6 +178,7 @@
  function selectMenu(name){
    if(!token||!adminPanes)return;
    activeMenu=navItems.some(([key])=>key===name)?name:'dashboard';
+   if(typeof window.__upkkMenuLabel==='function')window.__upkkMenuLabel(activeMenu);
    if(activeMenu==='kempen'&&activeYear==='2026')void loadKempen2026();
    if(activeMenu==='tunai'&&activeYear==='2027')void loadTunaiAnak();
    if(activeMenu==='profil'){const sec=$('amd-profil'),pane=adminPanes[activeYear+'-profil'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);setTimeout(()=>$('amd-profil-q')?.focus(),50);}
@@ -187,6 +188,7 @@
      const visible=key===activeYear+'-'+activeMenu;
      panel.hidden=!visible;panel.style.display=visible?'block':'none';
    }
+   if(typeof window.__upkkMenuLabel==='function')window.__upkkMenuLabel(activeMenu);
    for(const button of $('native-admin-menu')?.querySelectorAll('button')||[]){
      const selected=button.dataset.adminMenu===activeMenu;
      button.classList.toggle('active',selected);
@@ -1941,17 +1943,67 @@
 #page-admin .upkk-ses-tog button:active{transform:translateY(2px)}
 @media(min-width:1100px){#page-admin .adm-tab-bar{bottom:92px!important}}
 #page-admin #native-admin-session-dock.in-hdr{position:relative!important;z-index:1!important;display:flex!important;left:auto!important;bottom:auto!important;width:100%!important;max-width:250px!important;margin:12px 0 0!important;padding:0!important}
-#page-admin #native-admin-session-dock.in-hdr .upkk-ses-tog button{padding:7px 6px;font-size:12.5px}`;
+#page-admin #native-admin-session-dock.in-hdr .upkk-ses-tog button{padding:7px 6px;font-size:12.5px}
+#page-admin #upkk-hdr-row{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin-top:12px}
+#page-admin #upkk-hdr-row #native-admin-session-dock.in-hdr{margin:0!important;flex:1 1 auto!important;max-width:240px!important}
+#page-admin #upkk-menu-btn{flex:0 0 auto;display:flex;align-items:center;gap:7px;max-width:48%;height:44px;padding:0 14px;border-radius:14px;border:1px solid rgba(233,188,89,.55);background:linear-gradient(180deg,#ffeab0,#e9bc59);color:#12352a;font-weight:800;font-size:13px;box-shadow:0 3px 0 #a9791f;cursor:pointer}
+#page-admin #upkk-menu-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #a9791f}
+#page-admin #upkk-menu-btn .upkk-burger{font-size:18px;line-height:1}
+#page-admin #upkk-menu-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#page-admin.upkk-burger-mode .adm-tab-bar{display:none!important}
+#page-admin #upkk-drawer-ov{position:fixed;inset:0;z-index:9990;background:rgba(5,20,15,.45);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s}
+#page-admin #upkk-drawer-ov.open{opacity:1;pointer-events:auto}
+#page-admin #upkk-drawer{position:fixed;top:0;left:0;bottom:0;z-index:9991;width:min(86vw,320px);display:flex;flex-direction:column;background:linear-gradient(180deg,#123a6b,#0d2a4d);box-shadow:12px 0 40px rgba(0,0,0,.35);transform:translateX(-105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);border-radius:0 22px 22px 0;padding-bottom:env(safe-area-inset-bottom)}
+#page-admin #upkk-drawer.open{transform:none}
+#page-admin #upkk-drawer .upkk-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(18px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid rgba(233,188,89,.3)}
+#page-admin #upkk-drawer .upkk-drawer-head b{display:block;color:#ffe2a2;font-size:17px}
+#page-admin #upkk-drawer .upkk-drawer-head small{color:#c9d6e8;font-size:11px}
+#page-admin #upkk-drawer .upkk-drawer-x{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer}
+#page-admin #upkk-drawer .upkk-drawer-body{flex:1;overflow-y:auto;padding:12px 10px 20px;-webkit-overflow-scrolling:touch}
+#page-admin #upkk-drawer #native-admin-menu{flex-direction:column!important;overflow:visible!important;gap:4px!important;width:100%!important}
+#page-admin #upkk-drawer .upkk-admin-menu-btn{width:100%!important;white-space:normal!important;background:transparent;font-size:14px!important;padding:12px 14px!important;color:#f1f6ec}
+#page-admin #upkk-drawer .upkk-admin-menu-btn.active{color:#174737;background:linear-gradient(110deg,#ffe9ae,#d2a658)}
+@media (prefers-reduced-motion:reduce){#page-admin #upkk-drawer,#page-admin #upkk-drawer-ov{transition:none}}`;
      document.head.append(st);
    }
    // Desktop: atas sidebar. Telefon/tablet: dalam header (bawah "Admin UPKK") supaya menu mendatar tidak terhimpit.
    const hdr=$('page-admin')?.querySelector('.adm-hdr');
    const mq=window.matchMedia('(max-width:1099px)');
+   // Telefon/iPad: menu hamburger (☰) — laci dari kiri; nav asal dipindah (handler kekal), bar mendatar disorok.
+   const navEl=$('native-admin-menu');
+   const hdrRow=el('div');hdrRow.id='upkk-hdr-row';
+   const menuBtn=el('button');menuBtn.type='button';menuBtn.id='upkk-menu-btn';menuBtn.setAttribute('aria-label','Buka menu Admin');menuBtn.setAttribute('aria-expanded','false');
+   menuBtn.append(el('span','☰','upkk-burger'),Object.assign(el('span','Menu'),{id:'upkk-menu-label'}));
+   const drawerOv=el('div');drawerOv.id='upkk-drawer-ov';
+   const drawer=el('aside');drawer.id='upkk-drawer';drawer.setAttribute('aria-label','Menu Admin');drawer.setAttribute('aria-hidden','true');
+   const dHead=el('div');dHead.className='upkk-drawer-head';
+   const dTitle=el('div');dTitle.append(el('b','Menu Admin'),el('small','Kafa & UPKK Syafie Legacy'));
+   const dClose=el('button','✕');dClose.type='button';dClose.className='upkk-drawer-x';dClose.setAttribute('aria-label','Tutup menu');
+   dHead.append(dTitle,dClose);
+   const dBody=el('div');dBody.className='upkk-drawer-body';
+   drawer.append(dHead,dBody);
+   $('page-admin').append(drawerOv,drawer);
+   const openDrawer=()=>{drawer.classList.add('open');drawerOv.classList.add('open');drawer.setAttribute('aria-hidden','false');menuBtn.setAttribute('aria-expanded','true');document.documentElement.style.overflow='hidden';setTimeout(()=>dBody.querySelector('button.active,button')?.focus(),260);};
+   const closeDrawer=()=>{if(!drawer.classList.contains('open'))return;drawer.classList.remove('open');drawerOv.classList.remove('open');drawer.setAttribute('aria-hidden','true');menuBtn.setAttribute('aria-expanded','false');document.documentElement.style.overflow='';};
+   menuBtn.onclick=openDrawer;dClose.onclick=closeDrawer;drawerOv.onclick=closeDrawer;
+   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+   dBody.addEventListener('click',e=>{if(e.target.closest('button[data-admin-menu]'))setTimeout(closeDrawer,120);});
+   window.__upkkMenuLabel=key=>{const it=navItems.find(([k])=>k===key);const lb=$('upkk-menu-label');if(lb)lb.textContent=it?it[1].replace(/^\W+\s*/,''):'Menu';};
    const placeDock=()=>{
      const mobile=mq.matches&&!!hdr;
      sessionDock.classList.toggle('in-bar',!mobile);sessionDock.classList.toggle('in-hdr',mobile);
-     if(mobile){if(sessionDock.parentNode!==hdr)hdr.append(sessionDock);}
-     else if(sessionDock.parentNode!==pickerBar||pickerBar.firstChild!==sessionDock)pickerBar.prepend(sessionDock);
+     $('page-admin').classList.toggle('upkk-burger-mode',mobile);
+     if(mobile){
+       if(hdrRow.parentNode!==hdr)hdr.append(hdrRow);
+       if(sessionDock.parentNode!==hdrRow)hdrRow.append(sessionDock);
+       if(menuBtn.parentNode!==hdrRow)hdrRow.append(menuBtn);
+       if(navEl&&navEl.parentNode!==dBody)dBody.append(navEl);
+     }else{
+       closeDrawer();
+       if(navEl&&navEl.parentNode!==pickerBar)pickerBar.prepend(navEl);
+       if(sessionDock.parentNode!==pickerBar||pickerBar.firstChild!==sessionDock)pickerBar.prepend(sessionDock);
+       if(hdrRow.parentNode)hdrRow.remove();
+     }
    };
    placeDock();
    try{mq.addEventListener('change',placeDock);}catch(_){try{mq.addListener(placeDock);}catch(__){}}

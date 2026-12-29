@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <!-- Native Admin 2027 integration staged CLOSED: config enabled=false; Legacy login unchanged. -->
   <script defer src="./admin-2027-config.js?v=20261116-g23-r2"></script>
-  <script defer src="./admin-2027.js?v=20261229-togolhp"></script>
+  <script defer src="./admin-2027.js?v=20261229-burger"></script>
   <!-- Parent Native 2027 staged CLOSED until versioned pilot GAS is verified. -->
   <script defer src="./parent-2027-config.js"></script>
   <script defer src="./parent-2027.js"></script>
@@ -4278,9 +4278,45 @@ window.addEventListener('DOMContentLoaded', function() {
 
 // ── PWA Service Worker ─────────────────────────
 if ('serviceWorker' in navigator) {
+  // Popup "Muat Versi Baru" di tengah skrin bila versi baharu aktif (tidak muncul pada pemasangan pertama).
+  const upkkHadController = !!navigator.serviceWorker.controller;
+  let upkkUpdateShown = false;
+  function upkkShowUpdate() {
+    if (upkkUpdateShown || document.getElementById('upkk-update-modal')) return;
+    upkkUpdateShown = true;
+    const st = document.createElement('style');
+    st.textContent = '#upkk-update-modal{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(6,24,18,.5);backdrop-filter:blur(4px);animation:upkkUpFade .25s ease}'
+      + '#upkk-update-modal .uu-card{width:min(92vw,360px);text-align:center;padding:26px 22px 20px;border-radius:24px;background:linear-gradient(180deg,#fffdf6,#f3f8f4);box-shadow:0 24px 60px rgba(0,0,0,.35),0 2px 0 #e9bc59 inset;transform-origin:center;animation:upkkUpPop .42s cubic-bezier(.2,1.3,.4,1)}'
+      + '#upkk-update-modal .uu-ico{width:68px;height:68px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:radial-gradient(circle at 30% 30%,#ffeab0,#d9a640);box-shadow:0 8px 20px rgba(201,155,60,.45);animation:upkkUpSpin 2.4s ease-in-out infinite}'
+      + '#upkk-update-modal h3{margin:0 0 6px;color:#0b4a37;font-size:19px;font-weight:800}'
+      + '#upkk-update-modal p{margin:0 0 18px;color:#4d665b;font-size:13.5px;line-height:1.55}'
+      + '#upkk-update-modal .uu-go{width:100%;padding:13px;border:0;border-radius:14px;font-weight:800;font-size:15px;color:#fff;cursor:pointer;background:linear-gradient(180deg,#14805f,#0b5a42);box-shadow:0 4px 0 #063c2c}'
+      + '#upkk-update-modal .uu-go:active{transform:translateY(3px);box-shadow:0 1px 0 #063c2c}'
+      + '#upkk-update-modal .uu-later{margin-top:10px;background:none;border:0;color:#6a7f75;font-size:12.5px;text-decoration:underline;cursor:pointer}'
+      + '@keyframes upkkUpFade{from{opacity:0}}@keyframes upkkUpPop{from{opacity:0;transform:scale(.7) rotateX(25deg)}}@keyframes upkkUpSpin{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg) scale(1.06)}}'
+      + '@media (prefers-reduced-motion:reduce){#upkk-update-modal,#upkk-update-modal *{animation:none!important}}';
+    document.head.appendChild(st);
+    const m = document.createElement('div');
+    m.id = 'upkk-update-modal';
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'uu-title');
+    m.innerHTML = '<div class="uu-card"><div class="uu-ico" aria-hidden="true">✨</div><h3 id="uu-title">Versi baharu tersedia</h3>'
+      + '<p>Portal Kafa &amp; UPKK Syafie Legacy telah dikemas kini. Tekan butang di bawah untuk memuatkan versi terkini.</p>'
+      + '<button type="button" class="uu-go">↻ Muat Versi Baru</button><br><button type="button" class="uu-later">Nanti dahulu</button></div>';
+    document.body.appendChild(m);
+    m.querySelector('.uu-go').onclick = () => { m.querySelector('.uu-go').disabled = true; location.reload(); };
+    m.querySelector('.uu-later').onclick = () => { m.remove(); };
+    setTimeout(() => m.querySelector('.uu-go').focus(), 60);
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (upkkHadController) upkkShowUpdate();
+  });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(reg => {
       reg.update().catch(() => {});
+      // Semak versi baharu bila app dibuka semula dari latar belakang.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
     }).catch(() => {});
     if (window._initDone) window._initDone();
   });
