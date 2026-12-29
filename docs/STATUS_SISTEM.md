@@ -10,10 +10,23 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 | --- | --- | --- |
 | Portal (frontend) | GitHub Pages, repo ini | Link parent tidak berubah |
 | Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70 |
-| Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V41 | Satu deployment aktif sahaja |
+| Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V43 | Satu deployment aktif sahaja |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
 
 ## Log perubahan
+
+### 29 Dis 2026: Fasa 2 Admin (LIVE)
+- **Pengurusan Murid 2026** kini berfungsi (baca sahaja): murid, penjaga, e-mel, 4 digit akhir telefon, kad yuran Jan–Nov ✓/✗, tapis "Ada tunggakan", jumlah tunggakan (RM40/bulan). Kiraan sama dengan Status Bulanan.
+- **Scan Duplikat MyKid** untuk 2026 dan 2027 (2027 tidak kira permohonan ditolak). Keputusan dalam popup 3D.
+- Ayat "Admin OTP" dibuang daripada skrin 2026; tiada lagi skrin "terkunci".
+- Tukar E-mel lebih laju (V42): setiap tab dibaca sekali.
+- GAS: V42 (laju), V43 (`AdminMuridDuplikat.gs`). Rollback: V42 / V41. Frontend LIVE commit 2253ad8 (rollback 8e949ac).
+
+QA:
+- PASS: Pengurusan Murid 2026 — 100 murid, 91 ada tunggakan, RM16,040 (sama dengan jumlah BELUM Status Bulanan).
+- PASS: Scan Duplikat 2026 (100 rekod, 0 duplikat) dan 2027 (95 rekod, 0 duplikat).
+- PASS: Semak Tukar E-mel 7.4 saat (sebelum ±25 saat).
+- PASS: 3 ujian repo termasuk `tests/tukar-emel-gas.test.js` (13 semakan).
 
 ### 29 Dis 2026: Tukar E-mel Penjaga (LIVE)
 - Menu baharu Admin **✉ Tukar E-mel**: Semak (penjaga, murid, 4 digit akhir telefon, kiraan per tab) → Tukar.
@@ -27,7 +40,7 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 QA:
 - PASS: ujian A (e-mel milik keluarga lain disekat), B (tukar 5 rekod), C (pulih; 95 baris sama 100% dengan snapshot asal).
 - PASS: tukaran sebenar pertama (penjaga e-mel bukan Gmail) dengan kedua-dua e-mel dihantar.
-- Perlu diperbaiki: Semak/Tukar mengambil ±20–25 saat.
+- Diperbaiki V42: Semak kini ±7 saat.
 
 ### 29 Dis 2026: Fasa 1 (keselamatan & kemas)
 - `v2-portal.html` dan 5 fail JS yang hanya digunakannya dibuang dari branch Pages; redirect `?v2=1` dibuang; cache SW dinaikkan ke 20261229. LIVE di `pages/frontend-v1.34` (commit 2d93fd6). Rollback: aa6b17a.
@@ -87,8 +100,8 @@ Fungsi belum siap:
    b. Tukar e-mel bukan Gmail dan rekod yang guna e-mel founder kepada Gmail penjaga sendiri.
    c. Google sign-in parent (QA dahulu), cara lama kekal sebagai sandaran 2 minggu.
    d. Matikan cara lama.
-4. Admin sesi 2026: Pengurusan Murid dan Scan Duplikat MyKid masih terkunci (bergantung pada pengesahan Admin OTP lama); perlu disambung kepada log masuk Admin Google.
-5. Admin sesi 2027: tiada menu Scan Duplikat MyKid (semakan MyKid semasa eDaftar sudah ada).
+4. ✅ SIAP 29 Dis 2026: Pengurusan Murid 2026 dan Scan Duplikat MyKid 2026.
+5. ✅ SIAP 29 Dis 2026: Scan Duplikat MyKid 2027.
 
 Kemas dan buang:
 6. Admin: buang laluan OTP dan kata laluan (Google sign-in sudah disahkan berfungsi), kemudian buang kolum PASSWORD.
