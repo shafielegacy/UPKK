@@ -165,6 +165,7 @@ function te27Apply(token, oldEmail, newEmail, reason, expectedTotal) {
       }
       const sent = te27Notify_(old, neu, famBefore);
       log.appendRow([new Date(), old, neu, scan.total, detail + ' | emel_baharu=' + (sent.newSent ? 'DIHANTAR' : 'GAGAL') + ', emel_lama=' + (sent.oldSent ? 'DIHANTAR' : 'GAGAL'), why, String((admin && admin.email) || admin || '')]);
+      if (typeof la27Log_ === 'function') la27Log_(String((admin && admin.email) || admin || ''), 'TUKAR E-MEL', te27Mask_(old) + ' → ' + te27Mask_(neu) + ' (' + scan.total + ' rekod)');
       return {success: true, message: 'E-mel dikemas kini dalam ' + scan.total + ' rekod. Penjaga boleh log masuk dengan e-mel baharu.', total: scan.total, perTab: te27Summary_(scan), emailSent: sent.newSent, oldNoticeSent: sent.oldSent};
     } finally {lock.releaseLock();}
   } catch (e) {return {success: false, message: e.message};}
