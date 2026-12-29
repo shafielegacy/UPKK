@@ -71,6 +71,7 @@
   ['bayaran','Senarai Bayaran'],
   ['duplikat','Scan Duplikat MyKid'],
   ['laporan','Laporan Bulanan'],
+  ['kempen','Kempen WhatsApp'],
   ['emel','Tukar E-mel'],
   ['log','Log Aktiviti'],
   ['whatsapp','💬 Jemputan WhatsApp']
@@ -131,6 +132,7 @@
    put('2026','bayaran',monthly2026);
    for(const year of ['2026','2027'])put(year,'duplikat',buildDuplikatSection(year));
    for(const year of ['2026','2027'])put(year,'laporan',buildLaporanSection(year));
+   for(const year of ['2026','2027'])put(year,'kempen',buildKempenSection(year));
    // Do not expose the old MyKid scan API button.
    if(oldScan){oldScan.hidden=true;oldScan.style.display='none';}
    const nativeLogout=$('native-admin-logout');if(nativeLogout)nativeLogout.remove();
@@ -174,6 +176,7 @@
  function selectMenu(name){
    if(!token||!adminPanes)return;
    activeMenu=navItems.some(([key])=>key===name)?name:'dashboard';
+   if(activeMenu==='kempen'&&activeYear==='2026')void loadKempen2026();
    if(activeMenu==='profil'){const sec=$('amd-profil'),pane=adminPanes[activeYear+'-profil'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);setTimeout(()=>$('amd-profil-q')?.focus(),50);}
    if(activeMenu==='log'){const sec=$('amd-log'),pane=adminPanes[activeYear+'-log'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);void loadLog();}
    if(activeMenu==='emel'){const sec=$('native-admin-tukaremel'),pane=adminPanes[activeYear+'-emel'];if(sec&&pane&&sec.parentNode!==pane)pane.append(sec);}
@@ -998,6 +1001,100 @@
      out.append(link);link.click();
      setTimeout(()=>URL.revokeObjectURL(link.href),10*60000);
    }catch(e){out.append(el('p','PDF tidak dapat dijana. Cuba semula.','amd-meta'));}
+ }
+ /* ---------- Kempen WhatsApp dalam Admin (sistem tidak menghantar; Admin tekan Hantar sendiri) ---------- */
+ let kpBusy=false,kp26=null;
+ async function kpRpc(fn,args){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),60000);
+   try{
+     const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesKempenAdmin2027',rpc:fn,args}),mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok)throw new Error('x');
+     return await response.json();
+   }catch(_){return {success:false,message:'Sambungan pentadbir tidak tersedia. Cuba lagi.'};}
+   finally{clearTimeout(timeout);}
+ }
+ function kpWaButton(phone,getText,year,who){
+   const b=el('button',phone?'💬 Buka WhatsApp':'Tiada no. telefon','btn btn-green');b.type='button';b.disabled=!phone;
+   b.style.cssText='padding:7px 12px;font-size:12px;border-radius:10px;margin-top:6px';
+   b.onclick=()=>{
+     if(!phone||!token)return;
+     const a=el('a');a.href='https://wa.me/'+encodeURIComponent(phone)+'?text='+encodeURIComponent(typeof getText==='function'?getText():String(getText||''));
+     a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove();
+     b.textContent='✓ Dibuka';b.style.opacity='.75';
+     void kpRpc('tanda',[token,year,who]);
+   };
+   return b;
+ }
+ function buildKempenSection(year){
+   amdStyle();
+   const box=el('section',undefined,'amd-box');box.id='amd-kp-'+year;
+   if(year==='2026'){
+     box.append(Object.assign(el('p','Status kempen peringatan tunggakan 2026 yang berjalan automatik (tab KempenUPKK). Baca sahaja: suis HIDUP/STOP diubah dalam tab itu. Butang WhatsApp membuka mesej sama untuk dihantar manual jika perlu.'),{className:'upkk-admin-note'}));
+     const tools=el('div',undefined,'amd-tools');
+     const f=el('select',undefined,'form-inp');f.id='amd-kp26-f';f.setAttribute('aria-label','Tapis status');f.onchange=drawKempen2026;
+     const q=el('input',undefined,'form-inp');q.type='search';q.id='amd-kp26-q';q.placeholder='Cari nama murid';q.oninput=drawKempen2026;
+     tools.append(q,f);box.append(tools);
+     box.append(makeButton('↻ Muat semula','amd-kp26-btn',()=>{kp26=null;void loadKempen2026();}));
+   }else{
+     box.append(Object.assign(el('p','Peringatan yuran sesi 2027: keluarga yang belum bayar bulan dipilih (tidak termasuk yang menunggu semakan). Sistem tidak menghantar apa-apa: tekan Buka WhatsApp, semak mesej, kemudian tekan Hantar sendiri.'),{className:'upkk-admin-note'}));
+     const tools=el('div',undefined,'amd-tools');
+     const sel=el('select',undefined,'form-inp');sel.id='amd-kp27-m';sel.setAttribute('aria-label','Pilih bulan');
+     lbMonths('2027').forEach(([v,t])=>{const o=el('option',t);o.value=v;sel.append(o);});
+     tools.append(sel);box.append(tools);
+     box.append(makeButton('🔍 Senarai belum bayar','amd-kp27-btn',()=>loadKempen2027()));
+   }
+   const out=el('div');out.id='amd-kp-out-'+year;out.style.marginTop='12px';box.append(out);
+   return box;
+ }
+ async function loadKempen2026(){
+   if(kpBusy||!token)return;
+   if(kp26){drawKempen2026();return;}
+   const out=$('amd-kp-out-2026');if(!out)return;
+   const session=token;kpBusy=true;out.replaceChildren(el('p','Memuatkan status kempen…','amd-meta'));
+   const r=await kpRpc('status',[session]);
+   kpBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
+   if(!r||!r.success){out.replaceChildren(el('p',String((r&&r.message)||'Status tidak dapat dibaca.'),'amd-meta'));return;}
+   kp26=r;
+   const f=$('amd-kp26-f');if(f){f.replaceChildren();const o=el('option','Semua status ('+r.items.length+')');o.value='';f.append(o);Object.entries(r.ringkasan||{}).forEach(([k,v])=>{const x=el('option',k+' ('+v+')');x.value=k;f.append(x);});}
+   drawKempen2026();
+ }
+ function drawKempen2026(){
+   const out=$('amd-kp-out-2026');if(!out||!kp26)return;out.replaceChildren();
+   const sum=el('div',undefined,'amd-sum');
+   const sw=el('div',undefined,'amd-stat');sw.append(el('b',kp26.suis||'—'),el('small','Suis kempen'));sum.append(sw);
+   Object.entries(kp26.ringkasan||{}).forEach(([k,v])=>{const c=el('div',undefined,'amd-stat');c.append(el('b',String(v)),el('small',k));sum.append(c);});
+   out.append(sum);
+   const f=$('amd-kp26-f')?.value||'',q=String($('amd-kp26-q')?.value||'').trim().toLowerCase();
+   const rows=kp26.items.filter(x=>(!f||x.status===f)&&(!q||x.nama.toLowerCase().includes(q)));
+   out.append(el('p',rows.length+' rekod dipaparkan','upkk-admin-note'));
+   rows.slice(0,150).forEach(x=>{
+     const c=el('article',undefined,'amd-card');
+     c.append(el('span',x.status,x.status==='DIHANTAR'?'amd-ok':'amd-owe'));
+     c.append(el('h4',x.nama));
+     c.append(el('p','Bulan: '+(x.bulan||'—')+' · Jadual: '+(x.jadual||'—')+(x.dihantar?' · Dihantar: '+x.dihantar:'')+(x.catatan?' · '+x.catatan:''),'amd-meta'));
+     c.append(kpWaButton(x.phone,x.mesej,'2026',x.nama));
+     out.append(c);
+   });
+   if(rows.length>150)out.append(el('p','150 pertama dipaparkan. Tapis untuk melihat yang lain.','amd-meta'));
+ }
+ async function loadKempen2027(){
+   if(kpBusy||!token)return;
+   const out=$('amd-kp-out-2027'),bulan=$('amd-kp27-m')?.value;if(!out||!bulan)return;
+   const session=token;kpBusy=true;out.replaceChildren(el('p','Menyemak bayaran…','amd-meta'));
+   const r=await kpRpc('senarai2027',[session,bulan]);
+   kpBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
+   if(!r||!r.success){out.replaceChildren(el('p',String((r&&r.message)||'Senarai tidak dapat dibaca.'),'amd-meta'));return;}
+   out.replaceChildren(el('p',r.items.length+' keluarga belum bayar yuran '+r.label+(r.tanpaTelefon?' · '+r.tanpaTelefon+' tiada no. telefon sah':''),'upkk-admin-note'));
+   if(!r.items.length){out.append(el('p','Semua sudah bayar atau menunggu semakan. ✓','amd-meta'));return;}
+   r.items.forEach(x=>{
+     const c=el('article',undefined,'amd-card');
+     c.append(el('span','RM'+x.jumlahRM,'amd-owe'));
+     c.append(el('h4',x.penjaga||'Penjaga'));
+     c.append(el('p','Anak: '+x.anak.join(', ')+(x.phone?' · tel …'+x.phone.slice(-4):''),'amd-meta'));
+     const ta=el('textarea',undefined,'form-inp');ta.value=x.mesej;ta.rows=4;ta.style.cssText='width:100%;font-size:12px;margin-top:6px';ta.setAttribute('aria-label','Mesej WhatsApp');
+     c.append(ta);
+     c.append(kpWaButton(x.phone,()=>ta.value,'2027',x.penjaga||x.anak[0]));out.append(c);
+   });
  }
  /* ---------- Profil Murid (baca sahaja) ---------- */
  let profilBusy=false;
