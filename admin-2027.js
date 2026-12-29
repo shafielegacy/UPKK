@@ -69,7 +69,7 @@
   ['murid','Pengurusan Murid'],
   ['bayaran','Senarai Bayaran'],
   ['duplikat','Scan Duplikat MyKid'],
-  ['emel','✉️ Tukar E-mel'],
+  ['emel','Tukar E-mel'],
   ['whatsapp','💬 Jemputan WhatsApp']
  ];
  function createNavigation(){
