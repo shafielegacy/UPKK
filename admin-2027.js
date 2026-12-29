@@ -70,6 +70,7 @@
   ['profil','Profil Murid'],
   ['bayaran','Senarai Bayaran'],
   ['duplikat','Scan Duplikat MyKid'],
+  ['laporan','Laporan Bulanan'],
   ['emel','Tukar E-mel'],
   ['log','Log Aktiviti'],
   ['whatsapp','💬 Jemputan WhatsApp']
@@ -129,6 +130,7 @@
    const monthly2026=el('div');monthly2026.id='upkk-admin-2026-rekod';
    put('2026','bayaran',monthly2026);
    for(const year of ['2026','2027'])put(year,'duplikat',buildDuplikatSection(year));
+   for(const year of ['2026','2027'])put(year,'laporan',buildLaporanSection(year));
    // Do not expose the old MyKid scan API button.
    if(oldScan){oldScan.hidden=true;oldScan.style.display='none';}
    const nativeLogout=$('native-admin-logout');if(nativeLogout)nativeLogout.remove();
@@ -872,6 +874,130 @@
      if(m.email){const pb=el('button','👤 Profil keluarga','btn');pb.type='button';pb.style.cssText='margin-top:8px;padding:6px 12px;font-size:12px;border-radius:10px;background:#e9f5ef;color:#07553e;border:1px solid #9fc9b4';pb.onclick=()=>openProfil(m.email);card.append(pb);}
      list.append(card);
    }
+ }
+ /* ---------- Laporan Bulanan PDF (baca sahaja; PDF dijana dalam pelayar) ---------- */
+ const LB_BULAN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+ let lbBusy=false;
+ async function lbRpc(fn,args){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),60000);
+   try{
+     const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesLaporan2027',rpc:fn,args}),mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
+     if(!response.ok)throw new Error('x');
+     return await response.json();
+   }catch(_){return {success:false,message:'Sambungan pentadbir tidak tersedia. Cuba lagi.'};}
+   finally{clearTimeout(timeout);}
+ }
+ function lbMonths(year){
+   const out=[];
+   if(year==='2026'){for(let m=1;m<=11;m++)out.push(['2026-'+String(m).padStart(2,'0'),LB_BULAN[m-1]+' 2026']);return out;}
+   const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kuala_Lumpur'}));
+   let y=2026,m=12;const endKey=now.getFullYear()*12+now.getMonth()+1;
+   while(y*12+m<=Math.min(endKey,2027*12+11)){out.push([y+'-'+String(m).padStart(2,'0'),LB_BULAN[m-1]+' '+y]);m++;if(m>12){m=1;y++;}}
+   return out.reverse();
+ }
+ function buildLaporanSection(year){
+   amdStyle();
+   const box=el('section',undefined,'amd-box');box.id='amd-lb-'+year;
+   const note=el('p',year==='2026'?'Laporan bulanan sesi 2026 (Jan–Nov): senarai murid sudah/belum bayar dan anggaran kutipan. PDF dijana dalam pelayar; tiada data diubah.':'Laporan bulanan sesi 2027 (mula Dis 2026): murid diluluskan, status bayaran bulan itu, kutipan dan pendaftaran baharu. PDF dijana dalam pelayar; tiada data diubah.');note.className='upkk-admin-note';box.append(note);
+   const tools=el('div',undefined,'amd-tools');
+   const sel=el('select',undefined,'form-inp');sel.id='amd-lb-m-'+year;sel.setAttribute('aria-label','Pilih bulan laporan');
+   lbMonths(year).forEach(([v,t])=>{const o=el('option',t);o.value=v;sel.append(o);});
+   if(year==='2026')sel.value='2026-11';
+   tools.append(sel);box.append(tools);
+   box.append(makeButton('📄 Jana Laporan PDF','amd-lb-btn-'+year,()=>janaLaporan(year)));
+   const out=el('div');out.id='amd-lb-out-'+year;out.style.marginTop='12px';box.append(out);
+   return box;
+ }
+ function canvasPagesPdf(canvases){
+   const parts=[],offsets=[];let length=0;
+   const add=p=>{parts.push(p);length+=typeof p==='string'?p.length:p.byteLength;};
+   const obj=(id,body)=>{offsets[id]=length;add(id+' 0 obj\n'+body+'\nendobj\n');};
+   const n=canvases.length,kids=[];for(let i=0;i<n;i++)kids.push((3+i*3)+' 0 R');
+   add('%PDF-1.4\n');
+   obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+   obj(2,'<< /Type /Pages /Count '+n+' /Kids ['+kids.join(' ')+'] >>');
+   canvases.forEach((c,i)=>{
+     const pid=3+i*3,iid=pid+1,cid=pid+2;
+     const jpeg=Uint8Array.from(atob(c.toDataURL('image/jpeg',.92).split(',')[1]),x=>x.charCodeAt(0));
+     obj(pid,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im 4 0 R >> >> /Contents '+cid+' 0 R >>'.replace('/Im 4 0 R','/Im '+iid+' 0 R'));
+     offsets[iid]=length;
+     add(iid+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n');
+     add(jpeg);add('\nendstream\nendobj\n');
+     const draw='q 595 0 0 842 0 0 cm /Im Do Q\n';
+     obj(cid,'<< /Length '+draw.length+' >>\nstream\n'+draw+'endstream');
+   });
+   const total=3+n*3,start=length;
+   add('xref\n0 '+total+'\n0000000000 65535 f \n');
+   for(let i=1;i<total;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+   add('trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF');
+   return new Blob(parts.map(p=>typeof p==='string'?new TextEncoder().encode(p):p),{type:'application/pdf'});
+ }
+ function laporanPdf(d){
+   const green='#10543f',ink='#162e29',red='#a3261b',amber='#8a5a00';
+   const S=3,W=595,H=842;
+   const first=26,per=34,rows=d.senarai||[];
+   const pages=Math.max(1,1+Math.ceil(Math.max(0,rows.length-first)/per));
+   const canvases=[];let idx=0;
+   for(let p=0;p<pages;p++){
+     const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);
+     const box=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};
+     const t=(v,a,b,size,w,col=ink,bold=false)=>{x.font=(bold?'bold ':'')+size+'px Arial, sans-serif';x.fillStyle=col;x.fillText(String(v),a,b,w);};
+     box(0,0,W,H,'#fff');box(24,24,4,36,'#c19642');
+     t('KAFA & UPKK SYAFIE LEGACY    /    SESI '+d.sesi,36,34,9,400,green,true);
+     t('Laporan Bulanan · '+d.label,35,57,20,420,ink,true);
+     let y=78;
+     if(p===0){
+       const R=d.ringkasan||{};
+       const stats=d.sesi==='2026'
+         ?[['Murid',R.murid],['Sudah bayar',R.sudah],['Belum bayar',R.belum],['Kutipan (anggaran)','RM'+Number(R.kutipanRM||0).toLocaleString('ms-MY')]]
+         :[['Murid',R.murid],['Sudah bayar',R.sudah],['Menunggu semakan',R.menunggu],['Belum bayar',R.belum]];
+       stats.forEach(([k,v],i)=>{const a=24+i*137.5;box(a,y,130,52,'#edf5f1');t(String(v??0),a+10,y+28,17,112,green,true);t(k,a+10,y+44,8.5,112,ink);});
+       y+=64;
+       const lines=d.sesi==='2026'
+         ?['Yuran bulanan: RM'+R.yuranRM+'   •   Jumlah tunggakan kumulatif 2026 (semua murid): RM'+Number(R.tunggakanKumulatifRM||0).toLocaleString('ms-MY')]
+         :['Kutipan yuran bulan ini: RM'+Number(R.kutipanRM||0).toLocaleString('ms-MY')+'  (eBayar RM'+(R.kutipanEbayarRM||0)+' + bulan pertama semasa daftar RM'+(R.kutipanBulanPertamaRM||0)+')',
+           'Pendaftaran baharu diluluskan bulan ini: '+(R.daftarBaru||0)+' murid   •   Yuran pendaftaran: RM'+Number(R.kutipanDaftarRM||0).toLocaleString('ms-MY')];
+       lines.forEach(l=>{t(l,24,y+8,9,547,ink);y+=14;});
+       t(String(R.catatan||''),24,y+8,7.5,547,'#55706a');y+=20;
+     }else y=92;
+     box(24,y,547,18,green);t('Bil.',28,y+12,8,20,'#fff',true);t('Nama murid',52,y+12,8,300,'#fff',true);t(d.sesi==='2026'?'Penjaga':'Tahun / Mod',330,y+12,8,150,'#fff',true);t('Status',492,y+12,8,70,'#fff',true);
+     y+=18;
+     const n=p===0?first:per;
+     for(let k=0;k<n&&idx<rows.length;k++,idx++){
+       const r=rows[idx];if(k%2===0)box(24,y,547,19,'#f3f8f5');
+       t(idx+1,28,y+13,8.5,20,green,true);t(r.nama,52,y+13,8.5,270);t(r.info||'',330,y+13,8,155,'#3c5a52');
+       const col=r.status==='SUDAH'?green:r.status==='MENUNGGU'?amber:red;
+       t(r.status==='SUDAH'?'Sudah bayar':r.status==='MENUNGGU'?'Menunggu':'Belum bayar',492,y+13,8.5,75,col,true);
+       y+=19;
+     }
+     if(!rows.length)t('Tiada murid bagi bulan ini.',28,y+14,9,400,ink);
+     box(24,804,547,1,'#a5bdb4');
+     t('Kegunaan dalaman sahaja   •   Dijana '+d.dijana,24,818,8,380,green);
+     t((p+1)+' / '+pages,540,818,8,31,green,true);
+     canvases.push(c);
+   }
+   return canvasPagesPdf(canvases);
+ }
+ async function janaLaporan(year){
+   if(lbBusy||!token)return;
+   const bulan=$('amd-lb-m-'+year)?.value,out=$('amd-lb-out-'+year);if(!bulan||!out)return;
+   const session=token;lbBusy=true;out.replaceChildren(el('p','Menjana laporan…','amd-meta'));
+   const r=await lbRpc('laporan',[session,year,bulan]);
+   lbBusy=false;if(session!==token)return;if(handleExpiredAdmin(r,session))return;
+   if(!r||!r.success){out.replaceChildren(el('p',String((r&&r.message)||'Laporan tidak dapat dijana.'),'amd-meta'));return;}
+   const R=r.ringkasan||{};
+   const sum=el('div',undefined,'amd-sum');
+   const stats=[[R.murid,'Murid'],[R.sudah,'Sudah bayar'],[R.belum,'Belum bayar'],['RM'+Number(R.kutipanRM||0).toLocaleString('ms-MY'),year==='2026'?'Kutipan (anggaran)':'Kutipan yuran']];
+   if(year==='2027')stats.splice(2,0,[R.menunggu,'Menunggu semakan']);
+   stats.forEach(([v,t])=>{const c=el('div',undefined,'amd-stat');c.append(el('b',String(v??0)),el('small',t));sum.append(c);});
+   out.replaceChildren(sum);
+   try{
+     const blob=laporanPdf(r),link=el('a');
+     link.download='Laporan-UPKK-'+year+'-'+bulan+'.pdf';link.href=URL.createObjectURL(blob);
+     link.textContent='⬇ Muat turun semula PDF';link.className='btn btn-green';link.style.cssText='display:inline-block;margin-top:8px;text-decoration:none';
+     out.append(link);link.click();
+     setTimeout(()=>URL.revokeObjectURL(link.href),10*60000);
+   }catch(e){out.append(el('p','PDF tidak dapat dijana. Cuba semula.','amd-meta'));}
  }
  /* ---------- Profil Murid (baca sahaja) ---------- */
  let profilBusy=false;
