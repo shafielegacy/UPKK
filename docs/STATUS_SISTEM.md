@@ -8,7 +8,7 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 
 | Komponen | Lokasi | Catatan |
 | --- | --- | --- |
-| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit bec2c52) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
+| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit f5ae450) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
 | Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70. Trigger eBayar 2026 berjalan atas HEAD |
 | Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V45 | Satu deployment aktif sahaja. Rollback ikut log di bawah |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
@@ -35,6 +35,24 @@ Ujian: `node tests/<fail>.test.js` (mock spreadsheet; tidak menyentuh data seben
 - Sebahagian rekod 2027 menggunakan e-mel peribadi pengasas; rekod tersebut perlu ditukar ke e-mel penjaga sebenar sebelum Google sign-in parent.
 
 ## Log perubahan
+
+### 2 Jan 2027: Jadual murid 2027 + kad Tarik Diri (LIVE, frontend f5ae450)
+- **Senarai Murid** (Admin → Pengurusan Murid · 2027): jadual Tahun 3/4/5/Jumlah × Bersemuka/Online/Jumlah. Setiap petak boleh ditekan untuk menapis senarai; dropdown tahun dan mod, petak aktif dan Jana PDF ikut sama. Bilangan ikut carian nama.
+- Jadual ini menggantikan 3 kad bilangan yang dilancarkan lebih awal pada hari yang sama (bec2c52).
+- **Kiraan:** `APPROVED 2027` sahaja. Mod dibaca tanpa mengira huruf besar/kecil. Rekod ujian DUMMY tidak dikira, disenaraikan atau dimasukkan dalam PDF: `registration_kind` DUMMY jika pelayan menghantarnya, atau nama murid dan nama penjaga kedua-duanya bermula "DUMMY".
+- Murid tanpa mod atau di luar Tahun 3–5 disebut pada baris "X daripada Y murid diluluskan".
+- **Dashboard Utama 2027:** kad **Tarik Diri** ditambah supaya jumlah kad sama dengan jumlah permohonan. Kiraan datang daripada senarai permohonan, bukan ringkasan pelayan. Kad "Status lain" hanya muncul jika ada status yang tidak dikenali.
+- Tarik Diri tidak dikira dalam diluluskan, senarai murid, belum bayar dan peringatan.
+- **Belum diputuskan:** "Kutipan disahkan" masih mengira yuran pendaftaran rekod Tarik Diri. Jangan ubah kutipan atau GAS sehingga ada keputusan tentang pemulangan yuran.
+- Frontend sahaja (`admin-2027.js`); GAS dan spreadsheet tidak disentuh. `?v=` dan `CACHE_NAME`: `20270102-jadualmurid`.
+- Rollback: frontend bec2c52 (versi 3 kad) atau 9b16865 (sebelum kad).
+
+QA:
+- PASS (mock): setiap petak sama dengan bilangan nama dalam senarai, melalui petak dan dropdown, dengan dan tanpa carian, pada 375px dan 1024px; PDF ikut senarai; 375px tanpa scroll mendatar.
+- PASS (mock): jumlah kad Dashboard sama dengan jumlah permohonan; kutipan tidak berubah; muat semula, log keluar, mod gelap dan tab Permohonan berfungsi.
+- PASS: 9 fail ujian repo.
+- PASS (live): fail di portal sama dengan commit f5ae450.
+- NOT VERIFIED: paparan dengan login Admin sebenar, telefon fizikal, kod GAS live bagi laporan dan peringatan (hanya salinan rujukan disemak).
 
 ### 2 Jan 2027: Butang yuran Januari 2027 boleh ditekan (LIVE, frontend 9b16865)
 - **Masalah:** dalam dashboard parent 2027, kad Januari memaparkan "BELUM TERSEDIA" dan butang **Semak / bayar yuran** tidak berbuat apa-apa bila ditekan.
@@ -224,9 +242,10 @@ Seterusnya (ikut keutamaan):
 4. *(cadangan)* **Tukar No. Telefon Penjaga** dalam Admin — kes parent dengan no. telefon 2026 berbeza daripada 2027.
 5. Resit untuk keluarga yang berkongsi e-mel kelas: perlu e-mel berasingan dahulu.
 6. **Status yuran bulanan 2027 dalam respons login (GAS)** supaya badge terus menunjukkan status sebenar, bukan SEMAK STATUS. Kerja berasingan, belum dimulakan.
+7. **Yuran pendaftaran rekod Tarik Diri dalam "Kutipan disahkan"**: tunggu keputusan sama ada dipulangkan, kemudian baru ubah kiraan (GAS).
 
 Kemas (berisiko, jangan tergesa):
-7. HEAD GAS Legacy masih ada fail QA dan Code.gs berbeza daripada V70. Jangan deploy HEAD. Kemaskan hanya selepas tunggakan 2026 selesai.
+8. HEAD GAS Legacy masih ada fail QA dan Code.gs berbeza daripada V70. Jangan deploy HEAD. Kemaskan hanya selepas tunggakan 2026 selesai.
 
 ## Peraturan kerja
 - Baca fail ini dan README sebelum ubah kod.
