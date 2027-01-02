@@ -10,7 +10,7 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 | --- | --- | --- |
 | Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit f5ae450) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
 | Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70. Trigger eBayar 2026 berjalan atas HEAD |
-| Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V45 | Satu deployment aktif sahaja. Rollback ikut log di bawah |
+| Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V52 | Satu deployment aktif sahaja. Rollback ikut log di bawah |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
 
 ### Fail GAS Native baharu (salinan rujukan dalam `gas/` repo ini)
