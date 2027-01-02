@@ -649,9 +649,10 @@
    setBusy(true);monthlyMessage('Menyimpan keputusan bayaran bulanan...');
    let result;
    try{
-     result=await monthlyRpc('adminDecide',[session,id,decision,decision==='APPROVE'?amount:0,reason]);
+     result=await upkkWithBusy(decision==='APPROVE'?'Meluluskan bayaran…':'Menolak bayaran…','Jangan tutup halaman ini.',()=>monthlyRpc('adminDecide',[session,id,decision,decision==='APPROVE'?amount:0,reason]));
      if(token!==session||monthlyDecision!==request)return;
      if(handleExpiredAdmin(result,session))return;
+     void upkkModal(result?.success?{type:'success',title:decision==='APPROVE'?'Bayaran diluluskan':'Bayaran ditolak',rows:[['Murid',String(item.childName||'Murid')],['Bulan',item.month+' '+item.year]]}:{type:'error',title:'Keputusan belum disahkan',text:(result?.message||'Keputusan belum dapat disahkan.')+' Muat semula senarai sebelum membuat keputusan lagi.'});
      monthlyMessage(result?.success?'Keputusan bayaran bulanan direkodkan.':
        ((result?.message||'Keputusan belum dapat disahkan.')+' Muat semula senarai sebelum membuat keputusan lagi.'));
    }finally{
@@ -832,7 +833,7 @@
    desc.style.cssText='font-size:12px;line-height:1.5';box.append(desc);
    const sum=el('p','—');sum.id='native-admin-wablast-summary';sum.style.cssText='font-size:16px;font-weight:700;color:#07553e';box.append(sum);
    const actions=el('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:8px 0';
-   actions.append(makeButton('Muat Status Jemputan','native-admin-wablast-load',loadWaBlast));
+   actions.append(makeButton('Muat Status Jemputan','native-admin-wablast-load',()=>upkkWithBusy('Memuatkan status…','Membaca status jemputan WhatsApp.',()=>loadWaBlast())));
    actions.append(makeButton('Hantar ke Penjaga Belum Terima','native-admin-wablast-send',sendWaBlast));
    box.append(actions);
    const msg=el('p','');msg.id='native-admin-wablast-message';msg.setAttribute('role','status');msg.style.cssText='font-size:12px;margin:10px 0';box.append(msg);
@@ -878,10 +879,11 @@
    if(!waPending){waMsg('Tekan "Muat Status Jemputan" dahulu. Hanya penjaga yang BELUM menerima akan dihantar.');return;}
    if(!window.confirm('Hantar jemputan group WhatsApp kepada '+Math.min(waPending,8)+' penjaga yang belum menerima (maks 8 sehari)? Mesej tidak boleh ditarik balik.'))return;
    const session=token;waBusy=true;waMsg('Menghantar ke Fonnte...');
-   const r=await waRpc('adminSend',[session]);
+   const r=await upkkWithBusy('Menghantar jemputan…','Menghantar ke barisan Fonnte. Jangan tutup halaman ini.',()=>waRpc('adminSend',[session]));
    waBusy=false;
    if(token!==session||handleExpiredAdmin(r,session))return;
    waMsg(r?.success?('Berjaya dihantar ke barisan Fonnte: '+r.count+' penjaga. '+(r.message||'')):(r?.message||'Gagal menghantar.'));
+   void upkkModal(r?.success?{type:'success',title:'Jemputan dihantar',rows:[['Penjaga',String(r.count)]],note:r.message||''}:{type:'error',title:'Gagal menghantar',text:r?.message||'Cuba lagi.'});
    waPending=0;if(r?.success)loadWaBlast();
  }
  /* ---------- Fasa 2: Pengurusan Murid 2026 + Scan Duplikat MyKid (baca sahaja) ---------- */
@@ -923,7 +925,7 @@
    const f=el('select',undefined,'form-inp');f.id='amd-murid-f';f.setAttribute('aria-label','Tapis status yuran');
    [['ALL','Semua murid'],['OWE','Ada tunggakan'],['OK','Yuran lengkap']].forEach(([v,t])=>{const o=el('option',t);o.value=v;f.append(o);});
    q.oninput=renderMurid2026;f.onchange=renderMurid2026;tools.append(q,f);box.append(tools);
-   box.append(makeButton('Muat Semula Senarai','amd-murid-reload',()=>{murid2026Loaded=false;void loadMurid2026();}));
+   box.append(makeButton('Muat Semula Senarai','amd-murid-reload',()=>{murid2026Loaded=false;void upkkWithBusy('Memuatkan senarai…','Membaca senarai murid 2026.',()=>loadMurid2026());}));
    const msg=el('p','');msg.id='amd-murid-msg';msg.setAttribute('role','status');msg.style.cssText='font-size:12px;margin:8px 0';box.append(msg);
    const list=el('div');list.id='amd-murid-list';box.append(list);
    return box;
@@ -1494,6 +1496,21 @@
      m.append(card);document.body.append(m);
    });
  }
+ /** Popup loading di tengah skrin untuk tindakan yang memanggil pelayan. Tidak menutup popup pengesahan/ralat. */
+ let upkkBusyCount=0;
+ function upkkBusyStart(title,text){
+   upkkBusyCount++;
+   const cur=$('upkk-modal');
+   if(cur&&!cur.classList.contains('t-loading'))return;
+   void upkkModal({type:'loading',title:title||'Memproses…',text:text||'Sila tunggu sebentar.'});
+ }
+ function upkkBusyEnd(){
+   upkkBusyCount=Math.max(0,upkkBusyCount-1);
+   if(upkkBusyCount)return;
+   const cur=$('upkk-modal');
+   if(cur&&cur.classList.contains('t-loading'))upkkModalClose();
+ }
+ async function upkkWithBusy(title,text,fn){upkkBusyStart(title,text);try{return await fn();}finally{upkkBusyEnd();}}
  /* ---------- Tukar E-mel Penjaga (sesi 2026 + 2027) ---------- */
  let tukarEmelBusy=false,tukarEmelPreview=null;
  async function tukarEmelRpc(fn,args){
@@ -1605,7 +1622,7 @@
    const saveDate=makeButton('Simpan Tarikh','native-admin-referral-date',()=>saveReferralSettings(undefined));
    setting.append(state,startLabel,dateLabel,toggle,saveDate);box.append(setting);
    const actions=el('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
-   actions.append(makeButton('Muat Senarai Rujukan','native-admin-referral-load',loadReferral));
+   actions.append(makeButton('Muat Senarai Rujukan','native-admin-referral-load',()=>loadReferral()));
    actions.append(makeButton('Jana REFF ID Semua Ibu Bapa','native-admin-referral-generate',generateReferralCodes));
    box.append(actions);
    const msg=el('p','');msg.id='native-admin-referral-message';msg.setAttribute('role','status');msg.style.cssText='font-size:12px;margin:10px 0';box.append(msg);
@@ -1629,26 +1646,28 @@
    const startDate=$('native-admin-referral-start')?.value||referralSettings.startDate;
    if(mode===null&&!window.confirm(enabled?'Hidupkan Program Rujukan? Medan kod rujukan akan dipaparkan di eDaftar.':'Matikan Program Rujukan? Rujukan baharu tidak lagi diterima. Kredit sedia ada kekal.'))return;
    const session=token;referralBusy=true;referralMsg('Menyimpan tetapan...');
-   const r=await referralRpc('adminSettings',[session,enabled,startDate,endDate]);
+   const r=await upkkWithBusy('Menyimpan tetapan…','Mengemas kini Program Rujukan.',()=>referralRpc('adminSettings',[session,enabled,startDate,endDate]));
    referralBusy=false;
    if(token!==session||handleExpiredAdmin(r,session))return;
-   if(!r?.success){referralMsg(r?.message||'Tetapan gagal disimpan.');return;}
+   if(!r?.success){referralMsg(r?.message||'Tetapan gagal disimpan.');void upkkModal({type:'error',title:'Tetapan tidak disimpan',text:r?.message||'Cuba lagi.'});return;}
    renderReferralState(r.settings,r.active);referralMsg('Tetapan disimpan.');
+   void upkkModal({type:'success',title:'Tetapan disimpan',rows:[['Status',r.settings&&r.settings.enabled?'ON':'OFF'],['Tarikh mula',r.settings&&r.settings.startDate||'—'],['Tarikh tamat',r.settings&&r.settings.endDate||'—']]});
  }
  async function generateReferralCodes(){
    if(!token||referralBusy)return;
    if(!window.confirm('Jana REFF ID untuk semua ibu bapa yang mempunyai anak APPROVED 2027? Kod sedia ada tidak berubah.'))return;
    const session=token;referralBusy=true;referralMsg('Menjana REFF ID...');
-   const r=await referralRpc('adminGenerate',[session]);
+   const r=await upkkWithBusy('Menjana REFF ID…','Menyemak ibu bapa APPROVED 2027 yang belum ada kod.',()=>referralRpc('adminGenerate',[session]));
    referralBusy=false;
    if(token!==session||handleExpiredAdmin(r,session))return;
    referralMsg(r?.success?('Selesai. Kod baharu: '+r.created+' · Jumlah ibu bapa berkod: '+r.total):(r?.message||'Gagal menjana kod.'));
+   void upkkModal(r?.success?{type:'success',title:'REFF ID dijana',rows:[['Kod baharu',String(r.created)],['Jumlah ibu bapa berkod',String(r.total)]]}:{type:'error',title:'Gagal menjana kod',text:r?.message||'Cuba lagi.'});
    if(r?.success)loadReferral();
  }
  async function loadReferral(){
    if(!token||referralBusy)return;
    const session=token;referralBusy=true;referralMsg('Memuatkan...');
-   const r=await referralRpc('adminGet',[session]);
+   const r=await upkkWithBusy('Memuatkan rujukan…','Membaca REFF ID dan rekod rujukan.',()=>referralRpc('adminGet',[session]));
    referralBusy=false;
    if(token!==session||handleExpiredAdmin(r,session))return;
    if(!r?.success){referralMsg(r?.message||'Senarai rujukan tidak dapat dimuatkan.');return;}
@@ -1693,11 +1712,11 @@
      value=String(window.prompt('Sebab batal:','')||'').trim();if(!value)return;
    }else if(!window.confirm('Sahkan '+it.refId+' sebagai LAYAK (1 bulan percuma untuk perujuk)?'))return;
    const session=token;referralBusy=true;referralMsg('Menyimpan...');
-   const r=await referralRpc('adminDecide',[session,it.refId,action,value,it.status]);
+   const r=await upkkWithBusy('Menyimpan…','Mengemas kini status rujukan.',()=>referralRpc('adminDecide',[session,it.refId,action,value,it.status]));
    referralBusy=false;
    if(token!==session||handleExpiredAdmin(r,session))return;
-   if(!r?.success){referralMsg(r?.message||'Gagal disimpan.');return;}
-   referralMsg(it.refId+' dikemas kini.');loadReferral();
+   if(!r?.success){referralMsg(r?.message||'Gagal disimpan.');void upkkModal({type:'error',title:'Tidak disimpan',text:r?.message||'Cuba lagi.'});return;}
+   referralMsg(it.refId+' dikemas kini.');void upkkModal({type:'success',title:'Rujukan dikemas kini',rows:[['REFF',it.refId],['Status baharu',action]]});loadReferral();
  }
  function buildNativeDashboard(container){
    const controls=el('div');controls.style.cssText='display:grid;gap:10px;margin:14px 0';
@@ -1711,7 +1730,7 @@
      });
    select.addEventListener('change',()=>{filter=select.value;fillList();});
    controls.append(search,select);container.append(controls);
-   container.append(makeButton('Muat Semula Permohonan','native-admin-refresh',refresh));
+   container.append(makeButton('Muat Semula Permohonan','native-admin-refresh',()=>upkkWithBusy('Memuatkan permohonan…','Membaca senarai Native 2027.',()=>refresh())));
    container.append(makeButton('Log Keluar Admin','native-admin-logout',logout));
    const result=el('p');result.id='native-admin-results';result.style.cssText='margin:14px 0 8px;font-size:12px';container.append(result);
    const listing=el('div');listing.id='native-admin-list';container.append(listing);
@@ -1722,7 +1741,7 @@
    desc.style.cssText='font-size:12px;line-height:1.5';monthly.append(desc);
    const count=el('p','—');count.id='native-admin-monthly-count';count.style.cssText='font-size:20px;font-weight:700;color:#07553e';
    monthly.append(count);
-   monthly.append(makeButton('Muat Semula Bayaran Bulanan','native-admin-monthly-refresh',refreshMonthly));
+   monthly.append(makeButton('Muat Semula Bayaran Bulanan','native-admin-monthly-refresh',()=>upkkWithBusy('Memuatkan bayaran…','Membaca bukti bayaran yang menunggu.',()=>refreshMonthly())));
    const message=el('p','');message.id='native-admin-monthly-message';message.setAttribute('role','status');
    message.style.cssText='font-size:12px;margin:10px 0';monthly.append(message);
    const list=el('div');list.id='native-admin-monthly-list';monthly.append(list);
@@ -1754,15 +1773,18 @@
    const session=token;setBusy(true);status('Menyimpan...');
    let r;
    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
+   upkkBusyStart(action==='WITHDRAW'?'Menanda tarik diri…':'Memulihkan murid…','Jangan tutup halaman ini.');
    try{
      const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pagesWithdraw2027',rpc:'adminSet',args:[session,item.applicationId,action,reason]}),mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
      if(!response.ok)throw new Error('x');
      r=await response.json();
    }catch(_){r={success:false,message:'Sambungan pentadbir tidak tersedia.'};}
-   finally{clearTimeout(timeout);}
+   finally{clearTimeout(timeout);upkkBusyEnd();}
    if(token!==session)return;
    setBusy(false);if(handleExpiredAdmin(r,session))return;
-   status(r.message||'Tindakan belum disahkan.');if(r.success)refresh();
+   status(r.message||'Tindakan belum disahkan.');
+   void upkkModal(r.success?{type:'success',title:action==='WITHDRAW'?'Ditanda TARIK DIRI':'Dipulihkan',rows:[['Murid',item.murid||'—']]}:{type:'error',title:'Tindakan belum disahkan',text:r.message||'Cuba lagi.'});
+   if(r.success)refresh();
  }
  async function decide(item,decision){
    if(busy||!token)return;
@@ -1772,10 +1794,12 @@
    if(decision==='REJECT'&&(!reason||reason.trim().length<5))return;
    if(!window.confirm(decision==='APPROVE'?'Sahkan bukti bayaran RM'+amount+' bagi murid '+(item.murid||'')+'?':'Tolak permohonan murid '+(item.murid||'')+'?'))return;
    const session=token;setBusy(true);status('Menyimpan keputusan...');
-   const r=await rpc('decideAdminV2Application',[session,item.applicationId,decision,amount,reason,item.version]);
+   const r=await upkkWithBusy(decision==='APPROVE'?'Meluluskan permohonan…':'Menolak permohonan…','Jangan tutup halaman ini.',()=>rpc('decideAdminV2Application',[session,item.applicationId,decision,amount,reason,item.version]));
    if(token!==session)return;
    setBusy(false);if(handleExpiredAdmin(r,session))return;
-   status(r.message||'Keputusan belum disahkan.');if(r.success)refresh();
+   status(r.message||'Keputusan belum disahkan.');
+   void upkkModal(r.success?{type:'success',title:decision==='APPROVE'?'Permohonan diluluskan':'Permohonan ditolak',rows:[['Murid',item.murid||'—']]}:{type:'error',title:'Keputusan belum disahkan',text:r.message||'Cuba lagi.'});
+   if(r.success)refresh();
  }
  const ADM_SESS_KEY='upkk:admin:sess:v1',ADM_SESS_MAX=30*60*1000;let admSessTimer=null;
  function clearAdminSession(){try{sessionStorage.removeItem(ADM_SESS_KEY);}catch(_){}if(admSessTimer){clearTimeout(admSessTimer);admSessTimer=null;}}
