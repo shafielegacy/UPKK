@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <!-- Native Admin 2027 integration staged CLOSED: config enabled=false; Legacy login unchanged. -->
   <script defer src="./admin-2027-config.js?v=20261116-g23-r2"></script>
-  <script defer src="./admin-2027.js?v=20270102-jadualmurid"></script>
+  <script defer src="./admin-2027.js?v=20270102-kutipan"></script>
   <!-- Parent Native 2027 staged CLOSED until versioned pilot GAS is verified. -->
   <script defer src="./parent-2027-config.js"></script>
   <script defer src="./parent-2027.js"></script>
@@ -1686,6 +1686,10 @@
 #page-admin .upkk-admin-2027-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:12px;margin:12px 0 20px}
 #page-admin .upkk-admin-2027-tile{display:grid;gap:5px;min-width:0;padding:14px}
 #page-admin .upkk-admin-2027-tile strong{font-size:clamp(18px,3vw,25px);overflow-wrap:anywhere}
+#page-admin .upkk-admin-2027-tiles.has-amount{display:flex;flex-wrap:wrap}
+#page-admin .upkk-admin-2027-tiles.has-amount>.upkk-admin-2027-tile{flex:1 1 118px}
+#page-admin .upkk-admin-2027-tiles.has-amount>.upkk-admin-2027-tile.is-amount{flex:2 1 190px;container-type:inline-size}
+#page-admin .upkk-admin-2027-tile.is-amount strong{font-size:15px;font-size:min(clamp(18px,3vw,25px),calc(100cqi / (var(--len,12) * .62)));white-space:nowrap;overflow-wrap:normal;align-self:center}
 #page-admin .upkk-admin-2027-tile span,#page-admin .upkk-admin-2027-point span{font-size:12px}
 #page-admin .upkk-admin-2027-scroll{overflow:auto;border:1px solid #86a79855;border-radius:12px}
 #page-admin .upkk-admin-2027-table{width:100%;min-width:580px;border-collapse:collapse;font-size:13px;color:inherit}

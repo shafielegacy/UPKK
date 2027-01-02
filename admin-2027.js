@@ -676,7 +676,10 @@
    const grid=el('div',undefined,'upkk-admin-2027-tiles');
    for(const [label,value] of entries){
      const tile=el('div',undefined,'clay upkk-admin-2027-tile');
-     tile.append(el('strong',String(value)),el('span',label));
+     const figure=el('strong',String(value));
+     // Amaun RM kekal satu baris; kad lebih lebar dan saiz font ikut panjang amaun (CSS .is-amount).
+     if(/^-?RM/.test(figure.textContent)){grid.classList.add('has-amount');tile.classList.add('is-amount');figure.style.setProperty('--len',figure.textContent.length);}
+     tile.append(figure,el('span',label));
      grid.append(tile);
    }
    return grid;
