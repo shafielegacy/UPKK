@@ -9,6 +9,7 @@ const enabled=cfg.enabled===true&&/^https:\/\/script\.google\.com\/macros\/s\/[A
 const $=id=>document.getElementById(id);
 const el=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=String(value);return node;};
 let requestId=0, children=[], nativeOnly=false, activeIndex=0, tunggakan2026=null, receipts2027=[];
+const monthStatusKnown=new Map(); // status bulan yang disahkan pelayan dalam sesi halaman ini (memori sahaja)
 let activeLookup=null, checkStatus='reauth', promptOpen=false;
 const normalEmail=value=>String(value||'').trim().toLowerCase();
 
@@ -117,7 +118,7 @@ style.textContent=`
 #native-parent-2027-inline .native-stat span{font-size:11px;color:#456b55}
 #native-parent-2027-inline .native-receipt{font-size:13px;margin:8px 0 24px;color:#3d6853}
 #native-parent-2027-inline>.yg{display:grid!important;width:100%;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px;padding:16px;background:#fff;border-radius:20px;margin-top:12px;margin-bottom:8px}
-#native-parent-2027-inline .native-month-card{min-width:0;min-height:94px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px solid #e6ece5;border-radius:14px;background:#fbfdfa;text-align:center}
+#native-parent-2027-inline .native-month-card{cursor:default;min-width:0;min-height:94px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px solid #e6ece5;border-radius:14px;background:#fbfdfa;text-align:center}
 #native-parent-2027-inline .native-month-card .ym{font-weight:700;color:#628c77}
 #native-parent-2027-inline .native-month-card .ybadge{font-size:9px;white-space:normal}
 #native-parent-2027-inline .native-start-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 22px}
@@ -224,6 +225,7 @@ function clear(){
  activeLookup?.abort();
  activeLookup=null;
  children=[];
+ monthStatusKnown.clear();
  nativeOnly=false;
  activeIndex=0;
  checkStatus='reauth';
@@ -400,6 +402,28 @@ function canOfferMonthly(child,key,status){
   (!child.firstMonthKey||key>=child.firstMonthKey) &&
   !['SELESAI','PENDING','PERLU SEMAKAN','TIDAK BERKENAAN'].includes(String(status||'').toUpperCase());
 }
+// Status kad bulan: bulan pertama ikut rekod pendaftaran; bulan lain ikut resit/semakan pelayan.
+// Bulan yang sudah dibuka tanpa status disahkan dipaparkan SEMAK STATUS (mungkin PENDING); quote pelayan tetap penentu muktamad.
+function monthCardStatus(child,key,isFirst){
+ const known=monthStatusKnown.get(child.applicationId+'|'+key);
+ if(known)return known;
+ if(isFirst)return paidStatus(child);
+ const m=monthInfo(key);
+ const paid=(receipts2027||[]).some(r=>r&&r.applicationId===child.applicationId&&
+  String(r.tahun)===String(m.year)&&RS_BULAN[r.bulan]===monthNames[m.month-1]);
+ if(paid)return 'SELESAI';
+ return canOfferMonthly(child,key)?'SEMAK STATUS':'BELUM TERSEDIA';
+}
+function rememberMonthStatus(child,key,status){
+ const value=String(status||'').trim().toUpperCase();
+ if(!['SELESAI','PENDING','BELUM BAYAR','TIDAK BERKENAAN'].includes(value)||!children.includes(child))return;
+ monthStatusKnown.set(child.applicationId+'|'+key,value);
+ // Kegagalan paparan tidak boleh mengubah mesej hasil semakan/penghantaran.
+ try{if(typeof S!=='undefined'&&S.paymentSession==='2027')render2027();}catch(_){}
+}
+function payNotice(message){
+ if(typeof toast==='function')toast(message,'err');else window.alert(message);
+}
 async function nativeEbayarRpc(rpc,args){
  if(!enabled)throw new Error('Sambungan Native tidak tersedia.');
  const response=await fetch(cfg.endpoint,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'follow',
@@ -426,11 +450,17 @@ function offerMonthlyButton(container,child,key,status){
  if(!canOfferMonthly(child,key,status))return;
  const btn=el('button','Semak / bayar yuran');
  btn.type='button';btn.className='native-pay-action';
- btn.addEventListener('click',()=>openMonthlyEbayar(child,key));
+ btn.addEventListener('click',()=>{
+  try{openMonthlyEbayar(child,key,status);}
+  catch(_){payNotice('Borang bayaran tidak dapat dibuka. Muat semula halaman dan cuba lagi.');}
+ });
  container.append(btn);
 }
-function openMonthlyEbayar(child,key){
- if(!canOfferMonthly(child,key))return;
+function openMonthlyEbayar(child,key,status){
+ if(!canOfferMonthly(child,key,status)){
+  payNotice('Bayaran '+monthLabel(key)+' belum boleh dibuka. Muat semula halaman atau hubungi urusetia.');
+  return;
+ }
  // A modal within the authenticated dashboard, never a Legacy eBayar form.
  $('native-ebayar-dialog')?.remove();
  const cover=el('div');cover.id='native-ebayar-dialog';cover.className='native-pay-cover';
@@ -467,6 +497,7 @@ function openMonthlyEbayar(child,key){
    quoted=await nativeEbayarRpc('quote',[String(S.user.email||''),pin.value,child.applicationId,key]);
    msg.textContent='Status: '+quoted.status+' · '+(quoted.canSubmit?'Baki RM'+Number(quoted.amount).toFixed(2)+' untuk dihantar.':'Tiada bayaran boleh dihantar bagi bulan ini.');
    form.hidden=!quoted.canSubmit;
+   rememberMonthStatus(child,key,quoted.status);
   }catch(e){quoted=null;msg.textContent=e.message||'Semakan belum tersedia.';}
   finally{working=false;check.disabled=false;}
  });
@@ -480,6 +511,7 @@ function openMonthlyEbayar(child,key){
    const result=await nativeEbayarRpc('submit',[String(S.user.email||''),pin.value,child.applicationId,key,date.value,method.value,proof]);
    msg.textContent=result.message||'Bukti bayaran diterima untuk semakan Admin.';
    form.hidden=true;check.disabled=true;pin.value='';
+   rememberMonthStatus(child,key,result.status||'PENDING');
   }catch(err){msg.textContent=err.message||'Status penghantaran tidak dapat dipastikan. Hubungi urusetia sebelum cuba lagi.';}
   finally{working=false;send.disabled=false;}
  });
@@ -723,10 +755,12 @@ function render2027(){
  shortMonths.forEach((month,i)=>{
   const key='2027-'+String(i+1).padStart(2,'0');
   const isReg=created?.key===key,isFirst=first?.key===key;
-  const tile=el('div');tile.className='yc na native-month-card';
+  const status=monthCardStatus(child,key,isFirst);
+  // Kelas 'na' mematikan klik (pointer-events:none), jadi hanya untuk kad tanpa tindakan.
+  const look=canOfferMonthly(child,key,status)?'blm':status==='SELESAI'?'ok':status==='PENDING'?'tgu':'na';
+  const tile=el('div');tile.className='yc '+look+' native-month-card';
   const name=el('div',month);name.className='ym';tile.append(name);
-  const status=isFirst?paidStatus(child):'BELUM TERSEDIA';
-  const badge=el('span',status);badge.className='ybadge '+(status==='SELESAI'?'b-ok':status==='BELUM BAYAR'?'b-blm':'b-na');
+  const badge=el('span',status);badge.className='ybadge '+(status==='SELESAI'?'b-ok':status==='PENDING'?'b-tgu':['BELUM BAYAR','SEMAK STATUS'].includes(status)?'b-blm':'b-na');
   tile.append(badge);
   if(isReg)tile.append(el('small','Daftar '+created.day));
   if(isFirst)tile.append(el('small','Yuran pertama: '+firstPaidLabel(child)));
@@ -735,7 +769,7 @@ function render2027(){
   grid.append(tile);
  });
  section.append(grid);
- const explanation=el('p','Nota: BELUM TERSEDIA bukan tunggakan. Kad bulanan lain memerlukan pengesahan rekod bayaran sebelum status ditentukan.');
+ const explanation=el('p','Nota: SEMAK STATUS bermaksud bulan sudah dibuka; tekan butang untuk semak sama ada sudah dibayar, sedang disemak atau belum dibayar. BELUM TERSEDIA bukan tunggakan.');
  explanation.className='native-note';section.append(explanation);
 }
 
