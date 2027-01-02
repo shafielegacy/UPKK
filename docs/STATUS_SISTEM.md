@@ -1,6 +1,6 @@
 # Status Sistem UPKK SL
 
-Kemas kini terakhir: 29 Disember 2026 (petang)
+Kemas kini terakhir: 2 Januari 2027
 
 Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **tiada** token, kata laluan, ID spreadsheet, nombor telefon, data murid atau butiran had keselamatan.
 
@@ -8,7 +8,7 @@ Rekod ringkas untuk penyelenggara (manusia atau AI). Fail ini repo awam, jadi **
 
 | Komponen | Lokasi | Catatan |
 | --- | --- | --- |
-| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit c851027) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
+| Portal (frontend) | GitHub Pages, branch `pages/frontend-v1.34` (LIVE commit bec2c52) | Link parent tidak berubah. `master` = dokumentasi + salinan rujukan kod |
 | Backend 2026 (Legacy) | Projek GAS **UPKK**, deployment V70 | Jangan deploy HEAD editor ke V70; HEAD bukan kod V70. Trigger eBayar 2026 berjalan atas HEAD |
 | Backend 2027 (Native) | Projek GAS **UPKK SL - Native eDaftar 2027**, V45 | Satu deployment aktif sahaja. Rollback ikut log di bawah |
 | Data | Google Sheets rasmi UPKK (akaun upkksl) | Jangan tukar dengan BACKUP |
@@ -35,6 +35,25 @@ Ujian: `node tests/<fail>.test.js` (mock spreadsheet; tidak menyentuh data seben
 - Sebahagian rekod 2027 menggunakan e-mel peribadi pengasas; rekod tersebut perlu ditukar ke e-mel penjaga sebenar sebelum Google sign-in parent.
 
 ## Log perubahan
+
+### 2 Jan 2027: Butang yuran Januari 2027 boleh ditekan (LIVE, frontend 9b16865)
+- **Masalah:** dalam dashboard parent 2027, kad Januari memaparkan "BELUM TERSEDIA" dan butang **Semak / bayar yuran** tidak berbuat apa-apa bila ditekan.
+- **Punca:** semua kad bulan 2027 selain bulan pertama menggunakan kelas `na`. CSS global `.yc.na` ada `pointer-events:none`, jadi klik tidak sampai ke butang. Tarikh buka bulan dan GAS bukan puncanya.
+- **Pembetulan** (`parent-existing-2027.js`):
+  - Kelas `na` kini hanya untuk kad tanpa tindakan. CSS global `.yc.na` tidak diubah kerana digunakan di tempat lain.
+  - Bulan yang sudah dibuka memaparkan **SEMAK STATUS** sehingga pelayan memberi status sebenar. Bulan akan datang kekal BELUM TERSEDIA tanpa butang.
+  - Jika borang tidak dapat dibuka, parent nampak mesej; tiada lagi klik senyap.
+- `?v=` dan `CACHE_NAME` dinaikkan ke `20270102-yuranjan`.
+- Tidak disentuh: GAS, spreadsheet, aliran Legacy 2026, tunggakan 2026 dan kawalan bayaran berganda.
+- **Had sedia ada:** respons login tidak membawa status bulanan, jadi badge bermula dengan SEMAK STATUS setiap kali login sehingga parent menekan butang. Lihat Tertunggak.
+- Rollback: frontend c851027.
+
+QA:
+- PASS (mock): klik sebenar membuka borang pada PC dan lebar telefon 375px; PIN salah, penolakan pelayan dan jenis fail salah memaparkan mesej; hantar dua kali menghasilkan satu permintaan sahaja.
+- PASS (mock tarikh): 2 Jan, 31 Jan 23:59, 1 Feb dan 15 Feb. Januari kekal boleh ditekan, Februari dibuka pada 1 Feb, bulan selepasnya tertutup.
+- PASS (mock): butang banner tunggakan 2026 masih dipaparkan; 9 fail ujian repo lulus.
+- PASS (live): fail di portal sama dengan commit; klik butang Januari membuka borang tanpa ralat JS (respons pelayan dimock).
+- NOT VERIFIED: sebut harga dan hantar slip Januari melalui GAS live, dashboard 2026 dengan login sebenar, telefon fizikal.
 
 ### 29 Dis 2026 (malam, akhir): Menu hamburger + popup Muat Versi Baru (LIVE, frontend c851027)
 - **Telefon/iPad (<1100px):** togol Sesi 2026|2027 dan butang **☰ Menu** dalam header Admin; bar menu mendatar disorok. ☰ buka laci dari kiri (animasi), 13 menu menegak dengan ikon, tutup bila pilih menu / ✕ / tekan luar / Esc. Label butang tunjuk menu semasa. Nav asal dipindah (handler kekal). PC: sidebar tidak berubah.
@@ -189,9 +208,9 @@ QA:
 - Tiada cubaan semula automatik jika gagal.
 
 ## Tertunggak
-Kemas kini 29 Dis 2026 (petang).
+Kemas kini 2 Jan 2027.
 
-Siap hari ini: Tukar E-mel Penjaga, Pengurusan Murid 2026, Scan Duplikat 2026/2027, banner tunggakan 2026 + butang Bayar, resit bulanan 2027 untuk parent, graf Kutipan tanpa Dis, buang v2-portal.
+Siap 29 Dis 2026: Tukar E-mel Penjaga, Pengurusan Murid 2026, Scan Duplikat 2026/2027, banner tunggakan 2026 + butang Bayar, resit bulanan 2027 untuk parent, graf Kutipan tanpa Dis, buang v2-portal.
 
 Seterusnya (ikut keutamaan):
 1. ✅ **Fungsi pengasas dalam Admin** (29 Dis malam). Baki: QA UI oleh Burn + rekod tunai pertama.
@@ -204,9 +223,10 @@ Seterusnya (ikut keutamaan):
    d. Matikan cara lama.
 4. *(cadangan)* **Tukar No. Telefon Penjaga** dalam Admin — kes parent dengan no. telefon 2026 berbeza daripada 2027.
 5. Resit untuk keluarga yang berkongsi e-mel kelas: perlu e-mel berasingan dahulu.
+6. **Status yuran bulanan 2027 dalam respons login (GAS)** supaya badge terus menunjukkan status sebenar, bukan SEMAK STATUS. Kerja berasingan, belum dimulakan.
 
 Kemas (berisiko, jangan tergesa):
-6. HEAD GAS Legacy masih ada fail QA dan Code.gs berbeza daripada V70. Jangan deploy HEAD. Kemaskan hanya selepas tunggakan 2026 selesai.
+7. HEAD GAS Legacy masih ada fail QA dan Code.gs berbeza daripada V70. Jangan deploy HEAD. Kemaskan hanya selepas tunggakan 2026 selesai.
 
 ## Peraturan kerja
 - Baca fail ini dan README sebelum ubah kod.
