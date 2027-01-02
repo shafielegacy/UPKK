@@ -257,6 +257,11 @@
    switchView('otp');
    if(typeof window.showPage==='function')window.showPage('page-login');
  };
+ const rosterMode2027=x=>String(x.modKelas||'').trim().toUpperCase();
+ // Rekod ujian tidak masuk bilangan, senarai atau PDF. Jika respons pelayan tiada
+ // registration_kind, rekod dikenal melalui nama murid DAN penjaga bertanda DUMMY.
+ const isDummy2027=x=>[x.registrationKind,x.registration_kind].some(v=>String(v||'').trim().toUpperCase()==='DUMMY')||
+   (/^DUMMY\b/i.test(String(x.murid||'').trim())&&/^DUMMY\b/i.test(String(x.penjaga||'').trim()));
  // One A4 page. Render locally so names never leave the admin browser.
  function rosterPdf2027(rows,subtitle,date){
    const canvas=document.createElement('canvas');
@@ -304,7 +309,7 @@
        label(name.slice(0,split),left+22,mid-step*.25,small,nameWidth);
        label(name.slice(split+1),left+22,mid+step*.22,small,nameWidth);
      }else label(name,left+22,mid,size,nameWidth);
-     const mode=r.modKelas==='ONLINE'?'Online':r.modKelas==='FIZIKAL'?'Fizikal':'–';
+     const mode={ONLINE:'Online',FIZIKAL:'Fizikal'}[rosterMode2027(r)]||'–';
      label((r.tahun||'–')+' / '+mode,left+width-(cols===1?91:46),mid,size,43,green,true);
    });
    box(24,804,547,1,'#a5bdb4');
@@ -380,15 +385,39 @@
    const pdf=el('button',undefined,'btn btn-green');
    pdf.append(stepBadge(4),' Jana PDF · 1 helai A4');
    pdf.type='button';pdf.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0';
-   panel.append(filters,count,pdf,list);
+   // Kad bilangan: juga pintasan kepada dropdown "Pilih mod" (satu sumber keadaan: mode.value).
+   const cards=el('div');
+   cards.setAttribute('role','group');cards.setAttribute('aria-label','Bilangan murid diluluskan mengikut mod');
+   cards.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 10px';
+   const tiles=[['','Jumlah diluluskan'],['FIZIKAL','Bersemuka (Fizikal)'],['ONLINE','Online']].map(([value,text])=>{
+     const button=el('button'),number=el('strong','–'),caption=el('span',text);
+     button.type='button';button.dataset.rosterMode=value;
+     number.style.cssText='font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums';
+     caption.style.cssText='font-size:12px;font-weight:700;line-height:1.3;overflow-wrap:anywhere';
+     button.append(number,caption);
+     button.onclick=()=>{mode.value=value;render();};
+     cards.append(button);
+     return {value,button,number};
+   });
+   function paintCards(pool){
+     tiles.forEach(({value,button,number})=>{
+       const active=mode.value===value;
+       number.textContent=pool?String(pool.filter(x=>!value||rosterMode2027(x)===value).length):'–';
+       button.setAttribute('aria-pressed',String(active));
+       button.style.cssText='display:grid;gap:5px;align-content:start;justify-items:center;text-align:center;min-width:0;min-height:76px;padding:13px 6px;font-family:inherit;border-radius:16px;cursor:pointer;'+
+         (active?'background:#12254b;color:white;border:2px solid #ffcf36;box-shadow:0 5px 12px #11244833':'background:white;color:#12254b;border:2px solid #b9d3df');
+     });
+   }
+   panel.append(filters,cards,count,pdf,list);
    function render(){
      list.replaceChildren();
      pdf.onclick=null;pdf.disabled=true;
-     if(panel.hidden)return;
+     if(panel.hidden){paintCards(null);return;}
      const q=search.value.trim().toLowerCase();
-     const approved=items.filter(x=>x.status==='APPROVED 2027');
-     const rows=approved.filter(x=>(!year.value||x.tahun===year.value)&&
-       (!mode.value||x.modKelas===mode.value)&&String(x.murid||'').toLowerCase().includes(q))
+     const approved=items.filter(x=>x.status==='APPROVED 2027'&&!isDummy2027(x));
+     const pool=approved.filter(x=>(!year.value||x.tahun===year.value)&&String(x.murid||'').toLowerCase().includes(q));
+     paintCards(pool);
+     const rows=pool.filter(x=>!mode.value||rosterMode2027(x)===mode.value)
        .sort((a,b)=>String(a.murid).localeCompare(String(b.murid),'ms',{sensitivity:'base'}));
      if(rows.length){
        pdf.disabled=false;
@@ -406,7 +435,9 @@
          }catch(e){window.alert('PDF tidak dapat dijana. Cuba semula.');}
        };
      }
-     count.textContent=rows.length+' daripada '+approved.length+' murid diluluskan'+(rows.length?'':' · Tiada padanan');
+     const noMode=pool.filter(x=>!['FIZIKAL','ONLINE'].includes(rosterMode2027(x))).length;
+     count.textContent=rows.length+' daripada '+approved.length+' murid diluluskan'+(rows.length?'':' · Tiada padanan')+
+       (noMode?' · '+noMode+' murid tiada mod kelas':'');
      rows.forEach((x,i)=>{
        const row=el('li'),name=el('strong',(i+1)+'. '+(x.murid||'Nama belum diisi'));
        row.style.cssText='padding:10px 4px;border-bottom:1px solid #bed5c8;overflow-wrap:anywhere;font-size:14px';
