@@ -9,7 +9,7 @@
  const googleEnabled=cfg.googleEnabled===true;
  const googleOnly=googleEnabled&&cfg.googleOnly===true;
  const googleRequestKey='upkk:admin:google:v23';
- let ticket='',token='',email='',busy=false,items=[],filter='ALL',query='';
+ let ticket='',token='',email='',busy=false,items=[],itemsReady=false,filter='ALL',query='';
  let monthlyEntries=[],monthlyReady=false,legacyLoaded=false,legacyData=null,activeYear='2026',activeMenu='dashboard';
  let adminPanes=null, dashboardRequest=null, monthlyRequest=null, monthlyDecision=null;
  const dashboardMenus=['dashboard','status','kutipan'];
@@ -48,7 +48,7 @@
    if(which==='otp'&&googleEnabled)void prepareAdminGoogle();
    if(which==='parent'){
      googlePending=null;
-     ticket='';token='';email='';items=[];roster2027?.reset();legacyData=null;legacyLoaded=false;
+     ticket='';token='';email='';items=[];itemsReady=false;dashboardCounts2027=null;roster2027?.reset();legacyData=null;legacyLoaded=false;
      monthlyReady=false;monthlyEntries=[];monthlyRequest=null;monthlyDecision=null;activeYear='2026';activeMenu='dashboard';
      renderMonthlyPayments();monthlyMessage('');updateMonthlyControls();
      dashboardRequest=null;
@@ -385,39 +385,57 @@
    const pdf=el('button',undefined,'btn btn-green');
    pdf.append(stepBadge(4),' Jana PDF · 1 helai A4');
    pdf.type='button';pdf.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0';
-   // Kad bilangan: juga pintasan kepada dropdown "Pilih mod" (satu sumber keadaan: mode.value).
-   const cards=el('div');
-   cards.setAttribute('role','group');cards.setAttribute('aria-label','Bilangan murid diluluskan mengikut mod');
-   cards.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 10px';
-   const tiles=[['','Jumlah diluluskan'],['FIZIKAL','Bersemuka (Fizikal)'],['ONLINE','Online']].map(([value,text])=>{
-     const button=el('button'),number=el('strong','–'),caption=el('span',text);
-     button.type='button';button.dataset.rosterMode=value;
-     number.style.cssText='font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums';
-     caption.style.cssText='font-size:12px;font-weight:700;line-height:1.3;overflow-wrap:anywhere';
-     button.append(number,caption);
-     button.onclick=()=>{mode.value=value;render();};
-     cards.append(button);
-     return {value,button,number};
+   // Jadual ringkasan tahun × mod. Setiap nombor ialah pintasan kepada dropdown
+   // "Pilih tahun" dan "Pilih mod" (satu sumber keadaan: year.value dan mode.value).
+   const summary=el('table'),cells=[];
+   summary.setAttribute('aria-label','Bilangan murid diluluskan mengikut tahun dan mod');
+   summary.style.cssText='width:100%;table-layout:fixed;border-collapse:separate;border-spacing:5px;margin:16px 0 10px;padding:5px;background:#e4ebf8;border-radius:18px;color:#12254b';
+   const modeCols=[['FIZIKAL','Bersemuka (Fizikal)'],['ONLINE','Online'],['','Jumlah']];
+   const yearRows=[['3','Tahun 3'],['4','Tahun 4'],['5','Tahun 5'],['','Jumlah']];
+   const headCell=(text,scope)=>{
+     const node=el('th',text);node.scope=scope;
+     node.style.cssText='padding:7px 3px;font-size:12px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;text-align:'+(scope==='row'?'left':'center');
+     return node;
+   };
+   const head=el('thead'),headRow=el('tr'),body=el('tbody');
+   headRow.append(headCell('Tahun','col'),...modeCols.map(([,text])=>headCell(text,'col')));
+   head.append(headRow);
+   yearRows.forEach(([y,yearText])=>{
+     const line=el('tr');line.append(headCell(yearText,'row'));
+     modeCols.forEach(([m,modeText])=>{
+       const cell=el('td'),button=el('button','–');
+       cell.style.padding='0';
+       button.type='button';button.dataset.rosterYear=y;button.dataset.rosterMode=m;
+       button.onclick=()=>{year.value=y;mode.value=m;render();};
+       cell.append(button);line.append(cell);
+       cells.push({y,m,button,name:(y?yearText:'Semua tahun')+', '+(m?modeText:'semua mod')});
+     });
+     body.append(line);
    });
-   function paintCards(pool){
-     tiles.forEach(({value,button,number})=>{
-       const active=mode.value===value;
-       number.textContent=pool?String(pool.filter(x=>!value||rosterMode2027(x)===value).length):'–';
+   summary.append(head,body);
+   const inCell=(x,y,m)=>(!y||String(x.tahun||'').trim()===y)&&(!m||rosterMode2027(x)===m);
+   function paintSummary(pool){
+     cells.forEach(({y,m,button,name})=>{
+       const active=year.value===y&&mode.value===m,total=!y||!m;
+       const value=pool?String(pool.filter(x=>inCell(x,y,m)).length):'–';
+       button.textContent=value;
+       button.setAttribute('aria-label',name+': '+value+' murid');
        button.setAttribute('aria-pressed',String(active));
-       button.style.cssText='display:grid;gap:5px;align-content:start;justify-items:center;text-align:center;min-width:0;min-height:76px;padding:13px 6px;font-family:inherit;border-radius:16px;cursor:pointer;'+
-         (active?'background:#12254b;color:white;border:2px solid #ffcf36;box-shadow:0 5px 12px #11244833':'background:white;color:#12254b;border:2px solid #b9d3df');
+       button.style.cssText='display:block;width:100%;min-height:46px;padding:8px 2px;font-family:inherit;font-size:19px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;border-radius:12px;cursor:pointer;'+
+         (active?'background:#12254b;color:white;border:2px solid #ffcf36;box-shadow:0 4px 9px #11244833':
+           'background:'+(total?'#fff4cf':'white')+';color:#12254b;border:2px solid '+(total?'#ecd58d':'#b9d3df'));
      });
    }
-   panel.append(filters,cards,count,pdf,list);
+   panel.append(filters,summary,count,pdf,list);
    function render(){
      list.replaceChildren();
      pdf.onclick=null;pdf.disabled=true;
-     if(panel.hidden){paintCards(null);return;}
+     if(panel.hidden){paintSummary(null);return;}
      const q=search.value.trim().toLowerCase();
      const approved=items.filter(x=>x.status==='APPROVED 2027'&&!isDummy2027(x));
-     const pool=approved.filter(x=>(!year.value||x.tahun===year.value)&&String(x.murid||'').toLowerCase().includes(q));
-     paintCards(pool);
-     const rows=pool.filter(x=>!mode.value||rosterMode2027(x)===mode.value)
+     const pool=approved.filter(x=>String(x.murid||'').toLowerCase().includes(q));
+     paintSummary(pool);
+     const rows=pool.filter(x=>inCell(x,year.value,mode.value))
        .sort((a,b)=>String(a.murid).localeCompare(String(b.murid),'ms',{sensitivity:'base'}));
      if(rows.length){
        pdf.disabled=false;
@@ -436,8 +454,9 @@
        };
      }
      const noMode=pool.filter(x=>!['FIZIKAL','ONLINE'].includes(rosterMode2027(x))).length;
+     const noYear=pool.filter(x=>!['3','4','5'].includes(String(x.tahun||'').trim())).length;
      count.textContent=rows.length+' daripada '+approved.length+' murid diluluskan'+(rows.length?'':' · Tiada padanan')+
-       (noMode?' · '+noMode+' murid tiada mod kelas':'');
+       (noMode?' · '+noMode+' murid tiada mod kelas':'')+(noYear?' · '+noYear+' murid di luar Tahun 3–5':'');
      rows.forEach((x,i)=>{
        const row=el('li'),name=el('strong',(i+1)+'. '+(x.murid||'Nama belum diisi'));
        row.style.cssText='padding:10px 4px;border-bottom:1px solid #bed5c8;overflow-wrap:anywhere;font-size:14px';
@@ -467,6 +486,7 @@
  let roster2027;
  function fillList(){
    roster2027?.render();
+   renderWithdrawn2027();
    const holder=$('native-admin-list');holder.replaceChildren();
    const rejected=items.filter(x=>x.status==='REJECTED 2027');
    const matches=items.filter(item=>(filter==='ALL'||item.status===filter)&&
@@ -661,6 +681,19 @@
    }
    return grid;
  }
+ // Ringkasan pelayan tiada medan tarik diri, jadi kiraan datang daripada senarai permohonan
+ // yang sudah dimuat. Baki yang tidak dikenali dipaparkan sebagai "Status lain".
+ let dashboardCounts2027=null;
+ function renderWithdrawn2027(){
+   const holder=$('upkk-admin-2027-withdrawn'),other=$('upkk-admin-2027-other-status');
+   if(!holder||!other||!dashboardCounts2027)return;
+   const c=dashboardCounts2027,withdrawn=items.filter(x=>x.status==='TARIK DIRI 2027').length;
+   const rest=c.total-c.approved-c.pending-c.rejected-withdrawn;
+   holder.textContent=itemsReady?String(withdrawn):'–';
+   other.textContent=String(rest);
+   const show=itemsReady&&rest>0;
+   other.parentNode.hidden=!show;other.parentNode.style.display=show?'':'none';
+ }
  function renderDashboard2027(data){
    const [main,statusPane,collectionPane]=dashboardMounts2027();
    const {counts,firstMonth,academicMonths,collections}=data;
@@ -671,9 +704,17 @@
    main.replaceChildren(dashboardTiles2027([
      ['Jumlah permohonan',counts.total],['Diluluskan',counts.approved],
      ['Menunggu semakan',counts.pending],['Ditolak',counts.rejected],
+     ['Tarik Diri','–'],['Status lain','–'],
      ['Kutipan disahkan',amount2027(collections.totalCents)]
    ]),el('h3','Murid diluluskan mengikut tahun'),dashboardTiles2027(years),
       el('h3','Murid diluluskan mengikut mod'),dashboardTiles2027(modes));
+   dashboardCounts2027=counts;
+   for(const tile of main.firstElementChild.children){
+     const id={'Tarik Diri':'upkk-admin-2027-withdrawn','Status lain':'upkk-admin-2027-other-status'}[tile.lastElementChild.textContent];
+     if(id)tile.firstElementChild.id=id;
+     if(id==='upkk-admin-2027-other-status'){tile.hidden=true;tile.style.display='none';}
+   }
+   renderWithdrawn2027();
 
    // UI-only parity with Legacy 2026: cards and progress, Native values unchanged.
    // No Legacy list calls, no fabricated RM amounts or fake clickable actions.
@@ -1695,7 +1736,7 @@
    setBusy(false);
    if(handleExpiredAdmin(r,session))return;
    if(!r.success){status(r.message||'Gagal memuatkan data.');return;}
-   items=Array.isArray(r.items)?r.items:[];fillList();status('Senarai Native 2027 dikemas kini.');
+   items=Array.isArray(r.items)?r.items:[];itemsReady=true;fillList();status('Senarai Native 2027 dikemas kini.');
    if(skipMonthly!==true)await refreshMonthly();
  }
  async function withdrawStudent(item,action){
